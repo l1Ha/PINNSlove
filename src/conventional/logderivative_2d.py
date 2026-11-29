@@ -38,6 +38,7 @@ Method (frozen-coefficient sectors):
 from __future__ import annotations
 
 import numpy as np
+import scipy.linalg as sla
 
 from src.conventional.legendre_cc_2d import legendre_potential_matrix
 
