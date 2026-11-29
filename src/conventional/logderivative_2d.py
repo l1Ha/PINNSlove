@@ -158,6 +158,73 @@ class Johnson2D:
         return self.S_col, self.P
 
     # ------------------------------------------------------------------
+    def reconstruct_wave(self, verbose=True):
+        """Full wave on the fine grid by LEFTWARD propagation of the single
+        boundary state from R_hi (exact inverse sector map; a single state
+        vector, so no fundamental-matrix growth):
+
+            [u; u'](R_hi) = [e_plus + E^- s ; iK (e_plus - E^- s)]
+            backward step: [u; u'](R1) = [[c, -Wsh],[-sh, c]] [u; u'](R2)
+
+        (Phi^{-1} = [[c,-Wsh],[-sh,c]] exactly, since cosh^2 - sinh^2 = 1 and
+        all three matrices are functions of the same W.)  Returns
+        (Rs_fine, u_full_fine)."""
+        n = self.n_ch
+        self.propagate(verbose=False)
+        Rs = self.Rs
+        dt = Rs[1] - Rs[0]
+        # recompute W on the fine grid (same as propagate)
+        Vf = legendre_potential_matrix(self.pes, Rs, self.n_ch)
+        C = self.pes.BR / Rs ** 2 + self.B_rot
+        rot = (C[:, None] * (self.j * (self.j + 1))[None, :])
+        H = rot[:, :, None] * np.eye(self.n_ch)[None, :, :] \
+            + Vf - self.pes.De * np.eye(self.n_ch)[None, :, :]
+        Wf = (H - self.E_tot * np.eye(self.n_ch)[None, :, :]) / self.pes.BR
+
+        e_plus = np.zeros(n, dtype=complex)
+        e_plus[0] = np.exp(1j * self.K * self.R[-1])
+        Em = np.diag(np.exp(-1j * self.k_ch * self.R[-1]))
+        state = np.concatenate([e_plus + Em @ self.S_col,
+                                1j * self.K_diag @ (e_plus - Em @ self.S_col)])
+        u_shape = np.empty((len(Rs), n), dtype=complex)
+        u_shape[-1] = state[:n]
+        log_scale = 0.0
+        for ist in range(len(Rs) - 1, 0, -1):
+            Wm = 0.5 * (Wf[ist] + Wf[ist - 1])
+            lam, V = np.linalg.eigh(Wm)
+            sq = np.sqrt(lam.astype(complex)) * dt
+            cs = V @ np.diag(np.cosh(sq)) @ V.conj().T
+            snr = np.where(np.abs(sq) > 1e-14,
+                           np.sinh(sq) / np.where(np.abs(sq) > 1e-14, sq, 1.0),
+                           1.0)
+            Wsh = V @ np.diag(snr) @ V.conj().T
+            sh = V @ np.diag(np.sqrt(lam.astype(complex))
+                             * np.sinh(sq)) @ V.conj().T
+            state = np.concatenate([cs @ state[:n] - Wsh @ state[n:],
+                                    -sh @ state[:n] + cs @ state[n:]])
+            # renormalize: marching leftward through the forbidden core, the
+            # roundoff-seeded growing mode overflows; the SHAPE is what we
+            # need (the absolute scale is fixed at R_hi by the S-matrix)
+            nrm = np.max(np.abs(state))
+            if not np.isfinite(nrm):
+                u_shape[:ist] = np.nan
+                break
+            if nrm > 1e100:
+                state = state / nrm
+                log_scale += np.log(nrm)
+            u_shape[ist - 1] = state[:n]
+        self.u_shape_fine = u_shape
+        self.wave_log_scale = log_scale
+        pick = np.linspace(0, len(Rs) - 1, self.n_R).round().astype(int)
+        self.u_shape_nodes = u_shape[pick]
+        if verbose:
+            finite = np.isfinite(u_shape[:, 0])
+            print(f'  wave reconstruction: shape stored down to R = '
+                  f'{Rs[finite][0] if finite.any() else float("nan"):.2f}; '
+                  f'log_scale = {log_scale:.1f}', flush=True)
+        return Rs, u_shape
+
+    # ------------------------------------------------------------------
     def box_dependence(self, R_hi2=9.0, n_R2=300, verbose=False):
         """max |S(R_hi) - S(R_hi')| over the open channels -- the physical
         radiation condition must be box-independent (unlike the Robin and CAP

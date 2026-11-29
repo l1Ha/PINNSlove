@@ -14,6 +14,7 @@
 | `server_2d/scatter2d_carrier.json` | 绝热载波 + 光滑修正基准 | `scripts/pinn/run_scatter_2d_carrier.py` |
 | `server_2d/scatter2d_diabatic.json` | diabatic 载波基准（§12 变换的实算检验） | `scripts/pinn/run_scatter_2d_diabatic.py` |
 | `server_2d/scatter2d_S_matrix.json` | **物理参考解**：Johnson 传播 S 矩阵 E_c 扫描（幺正闭合、可观测量 P_{0→j}） | `scripts/conventional/run_scatter_2d_scan.py` |
+| `server_2d/scatter2d_S_matrix_scan.json` | 自适应子步细扫描（80–500 cm⁻¹，共振结构；80–110 未收敛如实标记） | `scripts/conventional/run_scatter_2d_scan_adaptive.py` |
 
 ## 全维度（束缚态与散射）
 
