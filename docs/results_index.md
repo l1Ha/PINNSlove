@@ -13,6 +13,7 @@
 | `server_2d/scatter2d_elm.json` | 随机特征线性配置（ELM）7 配置扫描 | `scripts/pinn/run_scatter_2d_elm.py` |
 | `server_2d/scatter2d_carrier.json` | 绝热载波 + 光滑修正基准 | `scripts/pinn/run_scatter_2d_carrier.py` |
 | `server_2d/scatter2d_diabatic.json` | diabatic 载波基准（§12 变换的实算检验） | `scripts/pinn/run_scatter_2d_diabatic.py` |
+| `server_2d/scatter2d_S_matrix.json` | **物理参考解**：Johnson 传播 S 矩阵 E_c 扫描（幺正闭合、可观测量 P_{0→j}） | `scripts/conventional/run_scatter_2d_scan.py` |
 
 ## 全维度（束缚态与散射）
 
