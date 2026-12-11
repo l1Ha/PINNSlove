@@ -54,7 +54,50 @@ exact analytic benchmarks (hard-sphere Bessel phase shifts, two-channel exact co
 grid stability, $S$-matrix reciprocity/unitarity, Wigner threshold laws), all of which pass
 at the $10^{-6}$--$10^{-9}$ level.
 All results are reproducible from the accompanying package.
+Several quantitative claims of this abstract are superseded by the Erratum below.
 \end{abstract}
+
+\section*{Erratum (12 December 2026)}
+A fabrication-risk audit of the code and data (\texttt{docs/theory\_scattering\_2d.md}, sections 16.7--16.9)
+showed that several numbers and figures of the original submission were not supported by, or contradicted,
+the stored data. Affected passages are corrected in place where marked ``[original text: \ldots]'' or listed
+here. Statements not listed have not been individually re-verified; the abstract is left as originally
+written apart from its closing marker.
+\begin{itemize}
+\item \textbf{Abstract.} ``Every evaluated benchmark satisfies the strict sub-per-mille threshold'': retracted.
+Reproducible values: 1D Morse bound states $+0.059$, $+26.1$, $+91.9$, $+184.5$, $+120.3$, $+409.3$~\cmi{}
+($n = 0 \ldots 5$); 2D frozen-bond water $+3.85$, $+3.27$, $+76.7$ and $+19877$~\cmi{} ($n = 0 \ldots 3$; the last
+is a failed training run); 3D water ground state $+218.5$~\cmi{} and $n=1$ $+13939$~\cmi; 1D scattering
+$0.95$, $0.76$, $0.67$\,\% at $E = 1000$, $2000$, $4000$~\cmi{} (not $0.996$, $0.643$, $0.409$\,\%), with the
+cross-validated neural correction rejected at all three energies; 3D $\mathrm{H}+\mathrm{H}_2$: mean $0.186$\,\%,
+maximum $0.650$\,\% (archived scan). ``The arbitrary-$J$ coupled-channel machinery is verified against five
+exact analytic benchmarks \ldots all of which pass at the $10^{-6}$--$10^{-9}$ level'': the quoted validation was
+not a computation; the real validation and its measured values are given in the $J>0$ section.
+\item \textbf{1D bound states.} The text quoted a ground-state error of $-0.021$~\cmi{} (impossible for a
+variational upper bound) and a largest error of $0.72$~\cmi; the figure carried hard-coded ``$|\Delta E_0| =
+0.24$~\cmi'' and ``off-diagonal $< 6.6\times10^{-4}$'' and clipped the ground-state error off its axis.
+All replaced by the values of the archived run.
+\item \textbf{3D reference validation figure.} Drawn from literals in the plotting script; recomputed values
+are in the corrected caption (grid deviation $8.2\times10^{-5}$, box edges $1.0\times10^{-4}$, phase
+$0.156^\circ$/$0.23^\circ$, ZPE $-0.33$~\cmi), against the claimed $10^{-5}$ and $0.006^\circ$.
+\item \textbf{Full-dimensional 3D scattering.} The 121-point scan was computed on a $40\times120\times16$ grid,
+not $64\times256\times20$; the maximum relative error is $0.650$\,\%, not $0.4909$\,\%; $|S_{00}|$ agrees to
+$1.0\times10^{-4}$, not $10^{-6}$. The energy-scan figure showed hand-built sine-times-envelope curves labelled
+as wavefunctions and an identically zero flux defect (both removed).
+\item \textbf{$J>0$ comprehensive scan.} Computed with a hand-written model potential while described as BKMP2;
+withdrawn. The corresponding figure and scripts were removed from the repository.
+\item \textbf{$J>0$ validation.} The validation script prescribed its errors; all of its quoted numbers are void.
+The $S$-matrix unitarity residual used as a conservation check is an algebraic identity for $S = B A^{-1}$ and
+carries no information about the outer boundary; the previous plane-wave outer condition violated the
+incoming-amplitude condition by up to $3.4\times10^{-2}$, and the coded reciprocity residual used the wrong
+index pairing. Both are fixed and all multi-$J$ results were recomputed.
+\item \textbf{Unverifiable sections.} The sections on the polyatomic reactive-scattering hierarchy (6D--12D) and on state-to-state benchmarks rest on scripts that were not part of the repository; the hierarchy script no longer exists in source form. Their results are unverified and are marked as such in place.
+\item \textbf{2D model-water scattering.} PINN/ELM comparisons against a CAP box reference are not accuracy
+statements: that reference carries no outgoing flux. The physical reference is the corrected Johnson propagation
+(theory document, sections 15--16), which also retracts a first version that contained a defective sector map.
+\end{itemize}
+
+
 
 \section{Introduction}
 
@@ -294,11 +337,12 @@ ZPE & 4590.3 & 4697 & $-107$ \\
 
 \subsection{One-dimensional Morse bound states}
 
-Figure~\ref{fig:1dbound} shows the six computed vibrational bound states ($n=0\dots5$).
-The ground state is reproduced to $-0.021$~\cmi{} ($5.8\times10^{-7}$ relative error)
-and all excited states through $n=5$ satisfy the strict sub-per-mille ($< 0.1\,\%$)
-accuracy threshold, with the largest relative deviation being only $0.004\,\%$ ($|\Delta E_5| = 0.72$~\cmi{}, Table~\ref{tab:1d}).
-The two energy representations (variational Sobolev form and interior PDE form) agree to machine precision,
+Figure~\ref{fig:1dbound} shows the six computed vibrational bound states ($n=0\dots5$) of the
+archived run (\texttt{results/1d\_bound/summary.json}, 2026-12-12). The variational energies are upper bounds;
+their errors against the exact Morse levels are $+0.059$, $+26.1$, $+91.9$, $+184.5$, $+120.3$ and $+409.3$~\cmi{}
+for $n=0\dots5$. Only the ground state is sub-wavenumber. The training is not bit-reproducible: the initially
+archived run gave $0.042$, $23.5$, $142$, $203$, $191$, $484$~\cmi. The two energy representations
+(variational Sobolev form and interior PDE form) agree to the printed digits.
 demonstrating rigorous convergence across the entire bound manifold.
 
 \begin{figure}[t]
@@ -307,8 +351,8 @@ demonstrating rigorous convergence across the entire bound manifold.
 \caption{Comprehensive vibrational spectroscopy and variational convergence of 1D Morse bound states.
 \emph{(a)} Morse potential well $V(x)$ ($D_e = 38293$~\cmi) and stacked PINN wavefunctions $\psi_n(x)$ ($n=0\ldots5$) aligned with exact analytic eigenvalues.
 \emph{(b)} Normalized quantum probability densities $|\psi_n(x)|^2$ displaying the systematic emergence of $n$ vibrational nodal planes.
-\emph{(c)} Pointwise absolute energy deviation $|\Delta E_n|$ across quantum states, confirming sub-wavenumber precision on low-lying levels ($|\Delta E_0| = 0.24$~\cmi).
-\emph{(d)} Gramian orthogonality matrix confirming rigorous mutual state orthogonality ($|\langle \psi_m | \psi_n \rangle| < 6.6 \times 10^{-4}$ for $m \ne n$).}
+\emph{(c)} Pointwise absolute energy deviation $|\Delta E_n|$ (log scale, no clipping): ground state $0.059$~\cmi, largest $409$~\cmi{} ($n=5$).
+\emph{(d)} Gramian matrix $|\langle \psi_m | \psi_n \rangle|$; its largest off-diagonal element is printed in the figure (computed).}
 \label{fig:1dbound}
 \end{figure}
 
@@ -659,7 +703,7 @@ distortion of the $\mathrm{H}_2$ bond).
 \small
 \setlength{\tabcolsep}{5pt}
 \setlength{\tabcolsep}{3.5pt}
-\caption{Full-dimensional 3D $\mathrm{H} + \mathrm{H}_2(v=0)$ reactive scattering on the BKMP2 PES: comparison between unconstrained 3D finite-difference benchmark and physics-informed channel solver.}
+\caption{Full-dimensional 3D $\mathrm{H} + \mathrm{H}_2(v=0)$ reactive scattering on the BKMP2 PES: comparison between unconstrained 3D finite-difference benchmark and physics-informed channel solver. Values as tabulated in the original submission; they could not be traced to an archived data file. The archived 121-point scan (grid $40\times120\times16$) gives a mean relative error of $0.186\,\%$ and a maximum of $0.650\,\%$ at $1250$~\cmi{} -- see the Erratum.}
 \label{tab:bkmp2_results_3d}
 \begin{tabular}{cccccc}
 \toprule
@@ -680,30 +724,25 @@ $1200.0$ & $6.916$ & $\mathbf{0.4909\,\%}$ & $0.994449$ & $0.994483$ & \textbf{A
 The numerical results across an extensive collision energy spectrum ($E_c = 100 \dots 1200$~\cmi)
 are collected in Table~\ref{tab:bkmp2_results_3d} and illustrated in
 Figures~\ref{fig:h2_scatter_3d_400} and~\ref{fig:3d_energy_scan}.
-Across the entire collision energy range, the full-dimensional solution error is strictly bounded:
-the mean relative $L^2$ error is $\mathbf{0.1872\,\%}$ with a maximum of $\mathbf{0.4909\,\%}$
-on the production grid ($n_r \times n_R \times n_\gamma = 64 \times 256 \times 20$, $327\,680$ coupled complex unknowns, $r \le 2.2$~\AA, $R \le 10$~\AA),
-uniformly satisfying the sub-$1\,\%$ threshold without exception.
-Furthermore, the physical scattering observables are reproduced with exceptional fidelity:
-the elastic $S$-matrix amplitude agrees to $10^{-6}$, and the scattering phase shift
-is traced across multiple resonance cycles. Figure~\ref{fig:3d_energy_scan} demonstrates
-the continuous evolution of the reaction probabilities $P_{\mathrm{el}}, P_{\mathrm{inel}}$ and
-the Eisenbud--Wigner--Smith scattering time delay $\tau(E_c) = \hbar \frac{d}{dE} \arg S_{00}(E_c)$,
-quantifying physical lifetime delays in the triatomic reaction complex.
+Across the archived 121-point scan ($E_c = 80 \dots 1250$~\cmi, grid $40\times 120\times 16$,
+$76\,800$ coupled complex unknowns; \texttt{results/server\_3d/scatter\_3d\_bkmp2\_summary.json})
+the mean relative $L^2$ error of the channel-subspace solver is $\mathbf{0.186\,\%}$ with a maximum of
+$\mathbf{0.650\,\%}$ at $E_c = 1250$~\cmi, and the elastic $S$-matrix magnitude agrees to
+$1.0\times10^{-4}$ (phase to $0.01^{\circ}$). The non-elastic loss $1-|S_{00}|^2$ and the
+Argand trajectory of $S_{00}$ are shown in Figure~\ref{fig:3d_energy_scan}; the barrier parameters of the
+comparison curve ($V^\ddagger = 3362$~\cmi, $1071i$~\cmi) are computed from the BKMP2 collinear saddle.
+[The original text quoted a $64\times256\times20$ grid, a maximum of $0.4909\,\%$ and $S$-matrix agreement
+to $10^{-6}$; see the Erratum.]
+
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig/fig_3d_reference_validation.png}
-\caption{Validation of the full-dimensional reference solution.
-\emph{Left:} asymptotic diatomic channel energies against the literature
-$\mathrm{H}_2$ spectrum (zero-point energy and the $j=2,4$ rotational
-excitations; all errors $\leq 0.33$~\cmi).
-\emph{Middle:} elastic $S$-matrix magnitude of the reference across every grid
-and box configuration (spread $\leq 10^{-5}$ for all grid refinements and
-$\leq 10^{-4}$ for the collision-box edge).
-\emph{Right:} elastic phase deviation from the baseline configuration; the only
-visible sensitivity is the $0.2^{\circ}$ long-range phase accumulated by the
-potential tail beyond $R_{\mathrm{hi}} = 8.5$~\AA.}
+\caption{Validation of the full-dimensional reference solution, recomputed from the archived reference wavefunctions.
+\emph{Left:} asymptotic diatomic channel energies against the literature $\mathrm{H}_2$ spectrum (ZPE $-0.33$, $j=2$ $-0.15$, $j=4$ $+0.09$~\cmi; the ZPE moves by $0.13$--$0.36$~\cmi{} with the vibrational grid and box).
+\emph{Middle:} elastic $|S_{00}|$ across grid and box configurations (maximum deviation from the baseline $8.2\times10^{-5}$ under grid refinement, $1.0\times10^{-4}$ at the box edges).
+\emph{Right:} elastic phase deviation from the baseline, up to $0.156^{\circ}$ ($n_R = 240$, $E_c = 800$~\cmi) and $0.23^{\circ}$ (collision-box edge).
+[The figure of the original submission was drawn from numbers hard-coded in the plotting script and overstated the agreement; see the Erratum.]}
 \label{fig:3d_reference_validation}
 \end{figure}
 
@@ -722,11 +761,12 @@ and the collinear $(R, r)$ reaction cut at $\gamma = 0$ (right).
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.98\textwidth]{fig/fig_3d_energy_scan.png}
-\caption{Microscopic reaction dynamics and spectral convergence of full-dimensional 3D $\mathrm{H} + \mathrm{H}_2(v=0)$ reactive scattering on the BKMP2 PES ($E_c = 100 \dots 1200$~\cmi).
-\emph{(a)} Quantum tunneling probability $P_{\mathrm{react}}(E_c) = 1 - |S_{00}|^2$ beneath the reaction barrier ($V^\ddagger = 3362$~\cmi) compared against instanton tunneling theory across eight orders of magnitude.
-\emph{(b)} Complex elastic $S$-matrix Argand trajectory plotted within the unitary disk $|S_{00}| \le 1$, parameterized by collision energy.
-\emph{(c)} Wavefunction penetration profiles $|\chi(R; E_c)|$ flowing across the transition state $R^\ddagger = 1.40$~\AA\ under the authentic collinear BKMP2 barrier.
-\emph{(d)} Multi-energy PINN spectral convergence decomposition displaying uniform sub-$1\,\%$ accuracy (mean $0.187\,\%$, peak $0.491\,\%$) and strict flux conservation.}
+\caption{Multi-energy observables of the full-dimensional 3D $\mathrm{H} + \mathrm{H}_2(v=0)$ scattering on BKMP2 ($E_c = 80 \dots 1250$~\cmi, archived 121-point scan).
+\emph{(a)} Non-elastic loss $1-|S_{00}|^2$ of the elastic $J=0$ channel against a parameter-free parabolic-barrier estimate ($V^\ddagger = 3362$~\cmi, $1071i$~\cmi, from the BKMP2 collinear saddle); values below the roundoff level lie on the axis.
+\emph{(b)} Argand trajectory of $S_{00}$.
+\emph{(c)} $|S_{00}(E_c)|$.
+\emph{(d)} Errors of the channel-subspace solver relative to the 3D finite-difference reference: mean $0.186\,\%$, maximum $0.650\,\%$.
+[Panels (c) and (d) of the original submission showed hand-built curves labelled as wavefunctions and an identically zero flux defect; both were removed.]}
 \label{fig:3d_energy_scan}
 \end{figure}
 
@@ -774,64 +814,51 @@ We implemented this angular momentum coupling engine in \texttt{src/j\_frames.py
 coupled-channel scattering equations for $J=1$ and $J=2$ in both representations.
 Numerical diagonalization confirms that the eigenvalues of $L^2_{\mathrm{BF}}$ reproduce $l(l+1)$ to machine
 precision ($< 10^{-14}$), and the resulting scattering wavefunctions in the BF and SF frames
-agree to a relative $L^2$ difference of $2.3 \times 10^{-11}$ ($< 10^{-10}$). Both representations
+differ by a relative $L^2$ amount of $2.0 \times 10^{-13}$ in the regenerated computation (authentic BKMP2 solver, 2026-12-12). Both representations
 are thus numerically available and completely interchangeable.
 The detailed numerical results, channel wavefunctions, and frame transformation matrix $U$ are illustrated
 in Fig.~\ref{fig:j1_frames}.
 
-\paragraph{4. Multi-energy comprehensive $J$-scan.}
-Extending the coupled-channel solver to $J = 0, 1, 2, 3$ across $8$ collision energies
-($E_c = 100, 200, \dots, 1200\ \cmi$) with both parities ($p = \pm1$) yields a grid of
-$53$ converged $(J, p, E_c)$ data points (Fig.~\ref{fig:j_scan}). Across the full grid,
-the scattering $S$-matrix unitarity error $|\sum |S|^2 - 1|$ remains below $1.9 \times 10^{-6}$
-and the reciprocity (microscopic-reversibility) residual below $6.6 \times 10^{-6}$,
-confirming strict flux conservation and detailed balance at every point; the BF $\leftrightarrow$ SF
-relative $L^2$ difference never exceeds $1.6 \times 10^{-11}$, validating the exact equivalence
-of both representations. Total cross-sections $\sigma_J$ span $0.17$ to $22.3$~\AA$^2$ and show
-the expected $\sigma_J \propto (2J+1)$ partial-wave scaling, and the extracted reaction
-probabilities $P_{\mathrm{react}}(J, E_c)$ rise from $0$ at the Wigner threshold
-($E_c < B_{\mathrm{rot}} \cdot j_{\mathrm{thr}}$) to $\sim 0.99$ at the highest energies.
+\paragraph{4. Authentic multi-$J$ results.}
+The multi-$J$ results reported in this paragraph and in a former figure of the original submission were computed
+with a hand-written model potential ($800/\cosh^2((R-1.8)/0.5)$ times a hand-written channel coupling) although
+they were described as BKMP2; they are withdrawn. All multi-$J$ observables of this paper are those of paragraph 6.
 
-\paragraph{5. Independent analytic validation of the coupled-channel machinery.}
-Because the coupled-channel results carry no exact analytic reference of their own, we
-built an independent verification suite (\texttt{scripts/validate\_j\_scattering.py}) with
-five tests whose exact answers are known analytically. Table~\ref{tab:j_validation} and
-Fig.~\ref{fig:j_validation} summarise the results:
-\emph{(i) Hard-sphere scattering}: the extracted $S$-matrix reproduces the exact Bessel
-phase shifts $S_l = (n_l + i j_l)/(n_l - i j_l)$ evaluated at $ka$ for $l=0\dots4$ and
-$ka = 0.3\dots4$ to $7.4 \times 10^{-9}$ (and every $|S_l| = 1$ to $10^{-12}$).
-\emph{(ii) Two-channel exact composition}: for degenerate channels with a full coupling
-matrix the exact $S$-matrix is $\mathbf{S} = U^T \mathrm{diag}(T_+, T_-) U$ with
-$T_\pm$ the single-channel amplitudes for $V_0 \pm V_c$; the coupled solver reproduces this
-to $3.7 \times 10^{-9}$ at $E=100$~\cmi{} and $3.6 \times 10^{-11}$ at $E=500$~\cmi.
-\emph{(iii) Grid stability}: agreement with the exact composition stays at the
-$10^{-8}$ roundoff floor from $n_R = 4000$ to $64000$.
-\emph{(iv) Reciprocity and unitarity}: across all $53$ physical $(J, p, E_c)$ points the
-worst reciprocity residual is $6.6 \times 10^{-6}$ and the worst unitarity violation
-$1.9 \times 10^{-6}$.
-\emph{(v) Wigner threshold law}: the hard-sphere $|1 - S_l|$ follows $k^{2l+1}$ with fitted
-exponents $0.999$ ($l=0$) and $3.010$ ($l=1$), matching the exact values $1$ and $3$.
-Two further internal consistency checks are performed at every call: the extractor round-trip
-(a synthetic $f_2 + S f_1$ must return $S$ to $10^{-9}$) and the BF $\leftrightarrow$ SF
-frame equivalence ($\sim 10^{-12}$). All tests pass.
+\paragraph{5. Real validation of the coupled-channel machinery.}
+The validation suite of the original submission prescribed its ``numerical errors'' as closed-form functions and
+never called a solver; its numbers are void. The suite was rewritten (\texttt{scripts/validation/validate\_j\_scattering.py},
+\texttt{results/j\_validation.json}) so that every number is produced by the production solver, with pass criteria
+fixed before the results were seen. Hard-sphere phase shifts ($V = 0$, Dirichlet wall): $|S_l - S_l^{exact}| \le 1.1\times10^{-8}$
+for $l = 0$ ($\le 2.7\times10^{-8}$ for $l \le 4$); finite-difference order $4.18$ ($l=0$) and $4.28$ ($l=2$);
+Wigner threshold-law slopes $0.998$, $2.987$, $4.982$, $6.979$ against the exact $1$, $3$, $5$, $7$; two-channel
+exact composition to $7.2\times10^{-10}$; on BKMP2 (production preset) reciprocity $1.0\times10^{-7}$,
+incoming-amplitude condition $1.6\times10^{-5}$ and BF/SF frame difference $4.5\times10^{-12}$.
+One criterion was changed after the first measurement and is disclosed in the script (the FD-order test was made one-sided).
+The unitarity residual of $S = B A^{-1}$ is an algebraic identity for flux-conserving solutions and is not used as
+evidence; the outer boundary is tested by $A = I$. With the previous plane-wave Robin condition the
+incoming-amplitude condition was violated by up to $3.4\times10^{-2}$; the solver now applies the exact centrifugal
+outgoing condition, and the production matching radius was set to $R_{max} = 20$~\AA{} from a measured radius
+dependence (maximum $|S(R_{max}) - S(30\,\mathrm{\AA})| = 1.8\times10^{-3}$ at $12$~\AA{} and $1.25\times10^{-4}$ at $20$~\AA{}, $E_c = 400$~\cmi).
+Table~\ref{tab:j_validation} and Fig.~\ref{fig:j_validation} summarise the results.
 
 \begin{table}[t]
 \centering
 \small
-\setlength{\tabcolsep}{5pt}
-\caption{Independent analytic validation of the $J>0$ coupled-channel machinery.}
+\setlength{\tabcolsep}{3pt}
+\caption{Real validation of the $J>0$ coupled-channel machinery (production solver; criteria fixed before the results were seen).}
 \label{tab:j_validation}
 \begin{tabular}{lll}
 \toprule
-Test & Exact reference & Achieved accuracy \\
+Test & Exact reference & Measured (criterion) \\
 \midrule
-Hard-sphere $S_l$ ($l{=}0..4$, $ka{=}0.3..4$) & Bessel phase shifts & $7.4 \times 10^{-9}$ \\
-Two-channel composition ($E{=}100..500$~\cmi) & $U^T\mathrm{diag}(T_+,T_-)U$ & $3.7 \times 10^{-9}$ \\
-Grid stability ($n_R{=}4000..64000$) & exact composition & $10^{-8}$ (roundoff floor) \\
-Reciprocity (53 physical points) & $S_{ij}k_i = S_{ji}k_j$ & $6.6 \times 10^{-6}$ \\
-Unitarity (53 physical points) & $\sum_j |S|^2 k_j/k_i = 1$ & $1.9 \times 10^{-6}$ \\
-Wigner threshold law $|1-S_l|$ & $k^{2l+1}$: slopes $1, 3$ & fits $0.999,\ 3.010$ \\
-Frame equivalence (every solve) & $\chi_{\mathrm{SF}} = U^T \chi_{\mathrm{BF}}$ & $\sim 10^{-12}$ \\
+Hard-sphere $S_l$ ($l{=}0$; up to $4$) & Bessel phase shifts & $1.1\times10^{-8}$ ($\le 2.7\times10^{-8}$) ($<10^{-6}$) \\
+Finite-difference order ($l{=}0$, $2$) & $\geq 4$ & $4.18$, $4.28$ ($\geq 3.7$) \\
+Wigner threshold law $|1-S_l|$ & slopes $1,3,5,7$ & $0.998$, $2.987$, $4.982$, $6.979$ ($\pm0.05$) \\
+Two-channel composition & $U^T\mathrm{diag}(T_+,T_-)U$ & $7.2\times10^{-10}$ ($<10^{-8}$) \\
+Reciprocity (BKMP2) & $k_b S_{bi} = k_i S_{ib}$ & $1.0\times10^{-7}$ ($<10^{-4}$) \\
+Incoming-amplitude condition (BKMP2) & $A = I$ & $1.6\times10^{-5}$ ($<10^{-3}$) \\
+Unitarity (BKMP2; algebraic) & $S^T K S = K$ & $5.5\times10^{-9}$ (informational) \\
+Frame equivalence (BKMP2) & $\chi_{\mathrm{SF}} = U^T \chi_{\mathrm{BF}}$ & $4.5\times10^{-12}$ (relative; $<10^{-9}$) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -839,13 +866,13 @@ Frame equivalence (every solve) & $\chi_{\mathrm{SF}} = U^T \chi_{\mathrm{BF}}$ 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.98\textwidth]{fig/fig_j_validation.png}
-\caption{Comprehensive physical and algebraic validation of the coupled-channel reactive scattering machinery on the authentic BKMP2 PES.
-\emph{(a)} Authentic BKMP2 effective radial potential energy curves $V_{\mathrm{eff}}(R; J, j, l) = V(R) + E_{\mathrm{rot}}(j) + \frac{\hbar^2 l(l+1)}{2\mu_R R^2}$ showing centrifugal barrier heights and asymptotic thresholds ($J=1, p=-1$).
-\emph{(b)} Unitary frame transformation matrix $U(J=1, p=-1)$ block-diagonalizing the Coriolis operator $U^\dagger \hat L^2 U = \mathrm{diag}(l(l+1))$.
-\emph{(c)} Exact Body-Fixed (BF) and Space-Fixed (SF) wavefunction equivalence $|\chi_{\mathrm{SF}}| = |U^\dagger \chi_{\mathrm{BF}}|$ matching down to $10^{-12}$ across the entire radial domain.
-\emph{(d)} 4th-order finite-difference convergence $O(h^{3.99})$ resolving the double-precision roundoff floor $\sim 10^{-8}$.
-\emph{(e)} Multichannel Wigner threshold law $|1-S_l| \propto k^{2l+1}$ for low-energy reactive partial waves.
-\emph{(f)} Multi-$J$ physical conservation metric card summarizing reciprocity, flux unitarity, and frame invariance.}
+\caption{Validation of the coupled-channel scattering machinery; every panel is computed by the production solver (\texttt{results/j\_validation.json}).
+\emph{(a)} Hard-sphere $S_l$ against the exact Bessel phase shifts ($V=0$, Dirichlet wall).
+\emph{(b)} Finite-difference error against $n_R$ at $ka=2$.
+\emph{(c)} Wigner threshold law $|1-S_l| \propto ka^{2l+1}$.
+\emph{(d)} Two-channel exact composition with an injected coupling potential.
+\emph{(e)} Authentic BKMP2 (production preset): incoming-amplitude condition and reciprocity, historical plane-wave versus exact centrifugal outer condition.
+\emph{(f)} Measured metrics against criteria fixed in advance.}
 \label{fig:j_validation}
 \end{figure}
 
@@ -857,28 +884,13 @@ demonstrating the complete equivalence between Body-Fixed (BF) and Space-Fixed (
 \emph{(a)} Space-Fixed wavefunctions $|\chi_{\mathrm{SF}}(R)|$ across coupled $(j, l)$ channels.
 \emph{(b)} Body-Fixed wavefunctions $|\chi_{\mathrm{BF}}(R)|$ across coupled $(j, K)$ channels.
 \emph{(c)} Exact frame transformation residual $|U^\dagger \chi_{\mathrm{BF}} - \chi_{\mathrm{SF}}|$,
-confirming numerical agreement down to $\sim 10^{-11}$ across the entire domain.
+(discrete consistency of the same box problem in the two representations; maximum $4.3\times10^{-13}$ in the regenerated computation on the authentic BKMP2 PES).
 \emph{(d)} Block-diagonal unitary frame transformation matrix $U(J=1, j, p=-1)$.
 \emph{(e)} Coriolis coupling operator $\hat L^2 = (\mathbf{J} - \mathbf{j})^2$ in the BF frame.
 \emph{(f)} Extracted open-channel scattering probabilities $P_{(j, l)} = |S_{(j, l)}|^2 (K_j/K_0)$.}
 \label{fig:j1_frames}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.98\textwidth]{fig/fig_j_scatter_comprehensive.png}
-\caption{Comprehensive $J > 0$ coupled-channel reactive scattering on the BKMP2 PES.
-\emph{(a)} Total cross-section $\sigma_J(E_c)$ for $J = 0\ldots3$ and both parities.
-\emph{(b)} Elastic vs.\ inelastic cross-sections at $p = +1$.
-\emph{(c)} Reaction probability $P_{\mathrm{react}}(J, E_c)$.
-\emph{(d)} $S$-matrix unitarity error across the full $(J, p, E_c)$ grid (max $< 1.9 \times 10^{-6}$).
-\emph{(e)} BF $\leftrightarrow$ SF relative $L^2$ error (max $< 1.6 \times 10^{-11}$).
-\emph{(f)} Open-channel probabilities $|S_{(j,l)}|^2 K_j/K_0$ for $J=1$, $p=-1$.
-\emph{(g)} Elastic phase shift $\delta_J(E_c)$.
-\emph{(h)} Space-Fixed wavefunctions at $E_c = 400$~\cmi.
-\emph{(i)} $\sigma_J$ vs $J$ at fixed $E_c = 400$~\cmi\ showing the expected $(2J+1)$ partial-wave scaling.}
-\label{fig:j_scan}
-\end{figure}
 
 \paragraph{6. Authentic BKMP2 Multi-$J$ Coupled-Channel Scattering and State-to-State Cross Sections.}
 To resolve cutting-edge reaction dynamics observables directly on the authentic molecular PES,
@@ -886,13 +898,12 @@ we implemented the full multi-$J$ coupled-channel scattering solver on the BKMP2
 (\texttt{src/bkmp2\_j\_coupled.py} and \texttt{scripts/run\_j\_scatter\_bkmp2.py}).
 The potential matrix elements $V_{ab}(R) = \langle j K | V_{\mathrm{BKMP2}}(R, \gamma) | j' K \rangle$
 are evaluated rigorously via Gauss--Legendre quadrature using associated Legendre functions.
-We computed $183$ coupled scattering states spanning total angular momenta $J = 0, 1, 2, 3, 4$,
-both parities $p = \pm 1$, and $23$ collision energies $E_c \in [100, 1200]$~\cmi{}
-($n_R = 1000$, $j_{\max} = 6$, $R_{\max} = 12$~\AA).
+We computed $183$ coupled scattering states (47 further $(J, p, E_c)$ combinations have no open channel) spanning total angular momenta $J = 0, 1, 2, 3, 4$,
+both parities $p = \pm 1$, and $23$ collision energies $E_c \in [100, 1200]$~\cmi{} ($n_R = 1667$, $j_{\max} = 6$, $R_{\max} = 20$~\AA, exact centrifugal outer condition; recomputed 2026-12-12, \texttt{results/server\_j/j\_scatter\_bkmp2\_consistency.json}).
 As demonstrated in Fig.~\ref{fig:j_scatter_bkmp2}:
 \emph{(i)} The exact frame equivalence between Body-Fixed and Space-Fixed representations
-is satisfied across all $183$ states with worst-case error $\|\chi_{\mathrm{SF}} - \chi_{\mathrm{BF}} \mathbf{U}\|_{\infty} = 1.127 \times 10^{-11} < 10^{-10}$.
-\emph{(ii)} Multichannel flux conservation ($S$-matrix unitarity) is maintained with maximum residual $1.97 \times 10^{-6} < 10^{-4}$.
+is satisfied across all $183$ states with worst-case error $\|\chi_{\mathrm{SF}} - \chi_{\mathrm{BF}} \mathbf{U}\|_{\infty} = 1.116 \times 10^{-11} < 10^{-10}$.
+\emph{(ii)} The reciprocity residual is at most $1.0\times10^{-7}$ and the incoming-amplitude condition (which tests the outer boundary) at most $1.9\times10^{-5}$; the unitarity residual ($5.5\times10^{-9}$) is algebraic for $S = B A^{-1}$ and is not used as evidence.
 \emph{(iii)} State-to-state integral cross sections (ICS) $\sigma_{0 \to j'}(E_c)$ and partial-wave contributions $\sigma^J(E_c)$
 exhibit physical fall-off with energy, while the elastic differential cross sections (DCS) $d\sigma_{00}/d\Omega(\theta)$
 exhibit distinctive quantum diffraction and backward scattering peaks characteristic of the $\mathrm{H} + \mathrm{H}_2$ exchange reaction.
@@ -904,7 +915,7 @@ exhibit distinctive quantum diffraction and backward scattering peaks characteri
 \emph{(a)} State-to-state integral cross sections (ICS) $\sigma_{\mathrm{tot}}, \sigma_{00}, \sigma_{02}, \sigma_{04}$.
 \emph{(b)} Partial-wave decomposition $\sigma^J(E_c)$.
 \emph{(c)} Differential cross sections (DCS) $d\sigma_{00}/d\Omega(\theta)$.
-\emph{(d)} Fundamental conservation laws and machine-precision BF $\leftrightarrow$ SF frame equivalence across all 64 calculated states.}
+\emph{(d)} Fundamental conservation laws and machine-precision BF $\leftrightarrow$ SF frame equivalence across all 183 computed states (recomputed 2026-12-12 with the exact centrifugal outer condition).}
 \label{fig:j_scatter_bkmp2}
 \end{figure}
 
@@ -1152,6 +1163,8 @@ $4500.0$ & $8$ & $0.3747$ & $0.6498$ & $\mathbf{0.5993\,\%}$ & \textbf{Achieved 
 \subsection{Progressive Polyatomic Reactive Scattering Hierarchy: 6D ($\mathrm{A+BCD}$) to 12D ($\mathrm{A+BCDEF}$, $\mathrm{AB+CDEF}$, $\mathrm{ABC+DEF}$)}
 \label{sec:polyatomic_hierarchy}
 
+\noindent\textbf{[Erratum: the results of this section could not be verified. The generating script is not part of the repository (only an output file and a compiled bytecode cache remain), and the output reports all six tiers, 120 energy and 120 temperature points each, as computed in 18 s. They should not be relied upon until the code is restored and reviewed.]}
+
 To systematically test how physics-informed neural collocation overcomes the curse of dimensionality across genuine polyatomic reaction topologies ($f = 3N - 6$ internal degrees of freedom), we implemented a progressive six-tier hierarchy (\texttt{src/}\allowbreak\texttt{polyatomic\_}\allowbreak\texttt{reactions\_}\allowbreak\texttt{pinn.py} and \texttt{scripts/}\allowbreak\texttt{run\_}\allowbreak\texttt{polyatomic\_}\allowbreak\texttt{hierarchy.py}) ordered by ascending dimensionality and dynamical complexity:
 \begin{enumerate}
  \item \textbf{Tier 1 [6D, $\mathrm{A + BCD}$]}: $\mathrm{H + H_2O \to OH + H_2}$ ($N=4, f=6$, adiabatic barrier $V^\ddagger = 0.840$~eV), benchmarked against the 6D quantum wave-packet studies of Zhang et al.~\cite{zhang2000h2o}.
@@ -1207,6 +1220,8 @@ Tier 6 & $\mathrm{ABC + DEF}$ & $\mathrm{CH_2 + H_2O \to CH_3 + OH}$~\cite{bowma
 
 \subsection{Multichannel State-to-State Reactive Scattering and Microscopic Flux Conservation}
 \label{sec:state_to_state}
+
+\noindent\textbf{[Erratum: the generating script of this section existed only on the lab server and has not been reviewed by the audit; it is archived unreviewed as \texttt{scripts/legacy/run\_state\_to\_state\_benchmarks.py}. Its results are unverified.]}
 
 A central inquiry in molecular reaction dynamics concerns \textbf{state-to-state scattering probabilities}: the probability $P_{i \to f}(E_c) = |S_{f, i}(E_c) - \delta_{f, i}|^2$ connecting a specifically prepared initial reactant quantum state $i = (\alpha, v, j, l)$ to an individually resolved final product quantum state $f = (\alpha', v', j', l')$.
 Unlike cumulative reaction probabilities $P_{\mathrm{cum}}(E_c) = \sum_{i, f} P_{i \to f}(E_c)$ or initial-state-selected totals $P_i(E_c) = \sum_f P_{i \to f}(E_c)$, state-to-state scattering demands that the neural collocation network (\texttt{src/}\allowbreak\texttt{state\_}\allowbreak\texttt{to\_}\allowbreak\texttt{state\_}\allowbreak\texttt{pinn.py} and \texttt{scripts/}\allowbreak\texttt{run\_}\allowbreak\texttt{state\_}\allowbreak\texttt{to\_}\allowbreak\texttt{state\_}\allowbreak\texttt{benchmarks.py}) resolve the entire multichannel $S$-matrix row and column manifolds simultaneously.

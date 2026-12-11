@@ -27,6 +27,37 @@ def free_outgoing(x, l):
     return x * (spherical_jn(l, x) + 1j * spherical_yn(l, x))
 
 
+def outgoing_logder(k, l, R):
+    """Exact logarithmic derivative d/dR ln f1 of the outgoing centrifugal
+    wave f1 = x (j_l + i y_l), x = kR (the plane-wave condition uses i k)."""
+    x = k * R
+    h = spherical_jn(l, x) + 1j * spherical_yn(l, x)
+    hp = spherical_jn(l, x, derivative=True) + 1j * spherical_yn(l, x, derivative=True)
+    return k * (h + x * hp) / (x * h)
+
+
+def incoming_source(k, l, R):
+    """f2' - L f2 at R with L = f1'/f1: the right-hand side of the outgoing
+    condition (d/dR - L) u applied to the unit incoming wave f2 = x (j_l - i y_l)."""
+    x = k * R
+    h2 = spherical_jn(l, x) - 1j * spherical_yn(l, x)
+    h2p = spherical_jn(l, x, derivative=True) - 1j * spherical_yn(l, x, derivative=True)
+    f2, f2p = x * h2, k * (h2 + x * h2p)
+    return f2p - outgoing_logder(k, l, R) * f2
+
+
+def closed_logder(kappa, l, R):
+    """Exact logarithmic derivative of the decaying closed-channel wave
+    g = x K_{l+1/2}(x), x = kappa R (the plane-wave condition uses -kappa).
+    Uses the scaled K so that large x does not underflow."""
+    from scipy.special import kve
+    x = kappa * R
+    nu = l + 0.5
+    km, k0, kp = kve(nu - 1.0, x), kve(nu, x), kve(nu + 1.0, x)
+    # K_nu' = -(K_{nu-1} + K_{nu+1}) / 2
+    return kappa * (1.0 / x - 0.5 * (km + kp) / k0)
+
+
 def fit_wavevector(k, h, order=4):
     """Plane-wave wavenumber q with exp(i q R) an exact solution of the FD operator.
 
@@ -79,7 +110,7 @@ def auto_window(R, k_list, frac=0.40, n_wave=3.0, h_guard=5):
 
 
 def extract_smatrix(us, R, K_list, l_list, open_idx, window=None,
-                    h=None, dispersion=True, matrix_form=True):
+                    h=None, dispersion=True, matrix_form=True, return_AB=False):
     """Extract the open-channel S-matrix from unit-incoming-amplitude solutions.
 
     Parameters
@@ -97,11 +128,18 @@ def extract_smatrix(us, R, K_list, l_list, open_idx, window=None,
     matrix_form : if True return S = B A^{-1} with A the fitted incoming-amplitude
         matrix (common normalization; enforces the exact linear structure and
         improves reciprocity); if False return the element-wise ratio b/a.
+    return_AB : also return the full fitted incoming/outgoing amplitude
+        matrices (A, B).  NEEDED FOR AN HONEST CHECK: with S = B A^{-1} the
+        matrix S^T K S = K follows algebraically from flux conservation of the
+        solution family, whether or not the outer boundary condition is right.
+        The boundary condition is tested by A ~= I (unit incoming in the
+        incident channel, none elsewhere), which requires A itself.
 
     Returns
     -------
     S : (n_open, n_col)
     a_inc : (n_col,) diagonal of the fitted incoming-amplitude matrix
+    (A, B) : (n_open, n_col) each, only if return_AB
     """
     check_extractor_roundtrip()
     us = np.asarray(us)
@@ -145,6 +183,8 @@ def extract_smatrix(us, R, K_list, l_list, open_idx, window=None,
         S = B @ np.linalg.inv(A)
     else:
         S = B / np.where(np.abs(A) > 0, A, 1.0)
+    if return_AB:
+        return S, a_inc, A, B
     return S, a_inc
 
 

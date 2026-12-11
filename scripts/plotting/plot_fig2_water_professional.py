@@ -38,12 +38,14 @@ def plot_2d_states():
     fig, axes = plt.subplots(2, 2, figsize=(10, 8.5), dpi=300)
     plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 10})
 
+    # state labels follow the stored data (no hardcoded mode names or
+    # experimental frequencies: this is a frozen-bond 2D model)
     state_titles = [
-        r'(a) State 0 (Ground State, $\nu_0$)',
-        r'(b) State 1 (Bending Mode $\nu_2$, $+1837$ cm$^{-1}$)',
-        r'(c) State 2 (Symmetric Stretch $\nu_1$, $+3802$ cm$^{-1}$)',
-        r'(d) State 3 (Asymmetric Stretch $\nu_3$, $+4734$ cm$^{-1}$)',
-    ]
+        rf'({chr(97 + i)}) State {i} (DVR excitation ${{{E_dvr[i] - E_dvr[0]:+.0f}}}$ cm$^{{-1}}$)'
+        for i in range(len(E_dvr))]
+    # equilibrium point: minimum of the stored model PES
+    iR, ig = np.unravel_index(int(np.argmin(d['V'])), d['V'].shape)
+    R_eq, gam_eq = float(R[iR]), float(gam_deg[ig])
 
     for idx, ax in enumerate(axes.flat):
         P = psi[idx]
@@ -53,13 +55,14 @@ def plot_2d_states():
         cs = ax.contour(gam_deg, R, P, levels=[0.0], colors='k', linewidths=1.2, linestyles='--')
 
         # Equilibrium point (gamma_e ~ 104.5 deg, R_e ~ 1.43 A)
-        ax.plot([104.5], [1.43], 'm*', ms=10, mew=1.2, mfc='yellow', label=r'Equilibrium $(\gamma_e, R_e)$' if idx == 0 else "")
+        ax.plot([gam_eq], [R_eq], 'm*', ms=10, mew=1.2, mfc='yellow',
+                label=rf'Model PES minimum ($\gamma$={gam_eq:.0f}$^\circ$, $R$={R_eq:.2f} \AA)' if idx == 0 else "")
 
         ax.set_title(f"{state_titles[idx]}\n"
-                     rf"$E_{{\mathrm{{PINN}}}} = {E_pinn[idx]:.1f}$ cm$^{{-1}}$ (DVR: ${E_dvr[idx]:.1f}$ cm$^{{-1}}$)",
+                     rf"$E_{{\mathrm{{PINN}}}} = {E_pinn[idx]:.1f}$, DVR $= {E_dvr[idx]:.1f}$ cm$^{{-1}}$ ($\Delta$ = {E_pinn[idx] - E_dvr[idx]:+.1f})",
                      fontsize=10, fontweight='bold')
-        ax.set_xlim(50, 160)
-        ax.set_ylim(0.8, 2.5)
+        ax.set_xlim(float(gam_deg.min()), float(gam_deg.max()))
+        ax.set_ylim(float(R.min()), float(R.max()))
         ax.grid(True, ls=':', alpha=0.4)
 
         if idx >= 2:
@@ -93,9 +96,16 @@ def plot_3d_slice():
     # Left: Wavefunction chi0(r, R)
     ax0 = axes[0]
     cf0 = ax0.contourf(r, R, chi0.T, levels=30, cmap='viridis')
-    ax0.plot([0.958], [1.427], 'r*', ms=11, mew=1.2, mfc='yellow', label=r'Minimum $(r_e, R_e) = (0.96, 1.43)$ \AA')
-    ax0.set_title(rf'(a) Ground State $\chi_0(r, R)$ at $\gamma = {gam_e:.1f}^\circ$' '\n'
-                  r'Localized Wave Packet ($ZPE = 4642$ cm$^{-1}$)', fontsize=11, fontweight='bold')
+    ir, iR = np.unravel_index(int(np.argmin(V_slice)), V_slice.shape)
+    r_eq, R_eq = float(r[ir]), float(R[iR])
+    summary3 = json.load(open(RES / '3d_water' / 'summary.json'))
+    E0 = float(summary3['rows'][0]['dvr'])
+    zpe_model = E0 - float(V_slice.min())      # DVR ground level above the PES minimum (model)
+    ax0.plot([r_eq], [R_eq], 'r*', ms=11, mew=1.2, mfc='yellow',
+             label=rf'PES minimum on this cut ($r$={r_eq:.2f}, $R$={R_eq:.2f} \AA)')
+    ax0.set_title(rf'(a) Ground state $\chi_0(r, R)$ at $\gamma = {gam_e:.1f}^\circ$' '\n'
+                  + rf'DVR ground level above the well bottom: {zpe_model:.0f} cm$^{{-1}}$ (model PES)',
+                  fontsize=11, fontweight='bold')
     ax0.set_xlabel(r'Bond Length $r_{\mathrm{OH}}$ (\AA)', fontsize=10, fontweight='bold')
     ax0.set_ylabel(r'Jacobi Distance $R$ (\AA)', fontsize=10, fontweight='bold')
     ax0.set_xlim(0.65, 1.65)
@@ -107,10 +117,10 @@ def plot_3d_slice():
 
     # Right: Potential energy surface V(r, R)
     ax1 = axes[1]
-    levels_V = np.linspace(-81000, -35000, 32)
+    levels_V = np.linspace(float(V_slice.min()), float(V_slice.max()), 32)
     cf1 = ax1.contourf(r, R, V_slice.T, levels=levels_V, cmap='inferno')
     cs1 = ax1.contour(r, R, V_slice.T, levels=np.linspace(-80000, -50000, 7), colors='white', linewidths=0.7, alpha=0.6)
-    ax1.plot([0.958], [1.427], 'r*', ms=11, mew=1.2, mfc='yellow', label=r'Potential Well Bottom')
+    ax1.plot([r_eq], [R_eq], 'r*', ms=11, mew=1.2, mfc='yellow', label=r'Potential minimum')
     ax1.set_title(rf'(b) Water Potential $V(r, R)$ at $\gamma = {gam_e:.1f}^\circ$' '\n'
                   r'Anharmonic Morse-Coupled Well Geometry', fontsize=11, fontweight='bold')
     ax1.set_xlabel(r'Bond Length $r_{\mathrm{OH}}$ (\AA)', fontsize=10, fontweight='bold')

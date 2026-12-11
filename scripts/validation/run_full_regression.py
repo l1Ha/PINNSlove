@@ -197,15 +197,30 @@ def test_level_3():
 
 
 def test_level_4():
-    """Level 4: J > 0 Coupled-Channel Scattering on Authentic BKMP2."""
+    """Level 4: J > 0 coupled-channel solver on authentic BKMP2 -- REAL criteria.
+
+    The unitarity residual of S = B A^-1 is algebraic for flux-conserving
+    solutions and says nothing about the outer boundary; the boundary is
+    tested by the incoming-amplitude condition, and the extraction by
+    reciprocity.  Thresholds and configuration follow
+    scripts/validation/validate_j_scattering.py (config Rmax10, exact outer
+    condition)."""
     from src.conventional.bkmp2_j_coupled import solve_j_scattering_bkmp2
 
-    res = solve_j_scattering_bkmp2(J=1, parity=-1, Ec=400.0, nR=200, j_max=2, j_step=2)
+    res = solve_j_scattering_bkmp2(J=1, parity=-1, Ec=400.0, nR=800, j_max=4,
+                                   j_step=2, R_min=0.7, R_max=10.0)
     assert res is not None
-    assert res['bf_sf_diff'] < 1e-10, f"Level 4: BF/SF error {res['bf_sf_diff']:.2e} >= 1e-10"
-    assert res['unitarity_residual'] < 1e-4, f"Level 4: Unitarity {res['unitarity_residual']:.2e} >= 1e-4"
+    assert res['outgoing_bc'] == 'riccati', res['outgoing_bc']
+    assert res['bf_sf_diff'] < 1e-10, f"Level 4: BF/SF difference {res['bf_sf_diff']:.2e} >= 1e-10"
+    assert res['reciprocity_residual'] < 1e-4, \
+        f"Level 4: reciprocity {res['reciprocity_residual']:.2e} >= 1e-4"
+    assert res['incoming_condition_residual'] < 1e-3, \
+        f"Level 4: incoming-amplitude condition {res['incoming_condition_residual']:.2e} >= 1e-3"
     return {'name': 'Level 4: J > 0 Authentic BKMP2 Coupled Channels', 'status': 'PASS',
-            'metric': f'BF/SF diff = {res["bf_sf_diff"]:.2e}, Unitarity = {res["unitarity_residual"]:.2e}'}
+            'metric': (f'BF/SF diff = {res["bf_sf_diff"]:.2e}, reciprocity = '
+                       f'{res["reciprocity_residual"]:.2e}, incoming condition = '
+                       f'{res["incoming_condition_residual"]:.2e}, '
+                       f'unitarity (algebraic) = {res["unitarity_residual"]:.2e}')}
 
 
 def test_level_5():

@@ -1,5 +1,5 @@
 {
-  "total_time_seconds": 21.352940797805786,
+  "total_time_seconds": 21.462413787841797,
   "all_passed": true,
   "tests": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "Level 4: J > 0 Authentic BKMP2 Coupled Channels",
       "status": "PASS",
-      "metric": "BF/SF diff = 1.00e-12, Unitarity = 1.55e-05"
+      "metric": "BF/SF diff = 4.48e-12, reciprocity = 6.33e-05, incoming condition = 8.23e-04, unitarity (algebraic) = 6.02e-06"
     },
     {
       "name": "Level 5: 4D Formaldehyde & 6D Tetratomic Vibrations",

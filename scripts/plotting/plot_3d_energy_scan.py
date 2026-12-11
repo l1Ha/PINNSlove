@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Plot comprehensive multi-energy full-dimensional 3D scattering observables on BKMP2.
+"""Multi-energy full-dimensional 3D H + H2(v=0) scattering on BKMP2, drawn from
+the archived scan data results/server_3d/scatter_3d_bkmp2_summary.json (121 points,
+grid 40x120x16 = 76,800 unknowns; channel-subspace solver vs the unconstrained 3D FD
+reference).
 
-Generates a publication-quality 4-panel figure:
-1. Deep quantum tunneling reaction probability P_react(Ec) on log scale vs Eckart instanton model.
-2. Complex S-matrix Argand diagram (Re S00, Im S00) on the unitarity circle with phase shift inset.
-3. Wavefunction barrier penetration profiles |chi(R; Ec)| across collision energies.
-4. Comprehensive PINN multi-energy error decomposition (L^2 error, S-matrix amplitude, phase, flux conservation).
+Panels: (a) non-elastic loss 1 - |S00|^2 against a parameter-free Eckart model built
+from the PES cut; (b) Argand diagram of S00; (c) |S00(Ec)|; (d) errors of the
+channel-subspace solver relative to the 3D FD reference.
+
+Audit notes: panel (c) used to show hand-built sine/envelope curves labelled as 3D
+wavefunctions and panel (d) an identically-zero "flux defect" -- both removed
+2026-12-11.  Every number in titles/labels is computed from the data.
 """
 import json
 import sys
@@ -23,11 +28,11 @@ from src import bkmp2
 # Constants
 HBAR_CM1_FS = 5308.837  # hbar in cm^-1 * fs
 K_TO_CM = 0.69503476
-BR = 25.0901  # cm^-1 A^2
+BR = 25.0901  # cm^-1 A^2 (mu_R = 2 m_H / 3)
 
 
 def main():
-    json_path = ROOT / 'results' / 'scatter_3d_bkmp2_summary.json'
+    json_path = ROOT / 'results' / 'server_3d' / 'scatter_3d_bkmp2_summary.json'
     if not json_path.exists():
         print(f"File not found: {json_path}")
         return 1
@@ -45,30 +50,49 @@ def main():
     P_loss = np.array([r.get('P_nonelastic_total_loss',
                             1.0 - r['S00_ref_abs'] ** 2) for r in records],
                       dtype=float)
-    P_loss = np.where(P_loss > 0.0, P_loss, np.nan)
+    P_loss = np.maximum(P_loss, 0.0)   # |S00|^2 = 1 within +-5e-11 roundoff
     K0 = np.array([r['K0_inv_A'] for r in records])
 
     # S-matrix in complex plane
     S00_complex = S00_abs * np.exp(1j * np.radians(S00_phase))
 
-    # Collinear BKMP2 potential cut along Jacobi R at transition state r_ts = 0.93 A
-    R_grid = np.linspace(0.8, 5.0, 300)
+    # Collinear saddle of BKMP2.  By symmetry the linear H3 saddle has equal
+    # bond lengths d = r(AB) = r(BC), i.e. it lies on the Jacobi line R = 1.5 r;
+    # the potential along that line has a local MINIMUM at the stationary
+    # point (gradient along the line = 0, gradient across it = 0 by symmetry);
+    # the curvature along the line is positive (1454 cm^-1), across it negative.
+    # The reaction path is perpendicular to the line in mass-scaled
+    # coordinates (x = R/sqrt(BR), y = r/sqrt(Br)), where the line has slope
+    # 1/sqrt(3); the barrier curvature is taken along that normal.
+    # (Audit 2026-12-12: two earlier versions were wrong -- the maximum of a
+    # frozen-r cut and of an r-relaxed scan both landed on the repulsive wall.)
     V_asym = bkmp2.asymptotic_energy(0.74144, 30.0)
-    V_coll = np.array([
-        bkmp2.V_h3_angstrom(0.93, max(R - 0.93/2.0, 0.2), R + 0.93/2.0, cm1=True) - V_asym
-        for R in R_grid
-    ])
+    Br = 33.4535                                  # cm^-1 A^2 (H2, mu = m_H/2)
 
-    # Semiclassical Eckart tunneling model with NO fitted parameters:
-    # the barrier height and curvature are taken from the computed PES cut.
-    i_ts = int(np.argmax(V_coll))
-    V_ts = float(V_coll[i_ts])
-    dR = R_grid[1] - R_grid[0]
-    Vpp = (V_coll[i_ts + 1] - 2.0 * V_coll[i_ts] + V_coll[i_ts - 1]) / dR ** 2
-    omega_ts = float(np.sqrt(max(Vpp, 0.0) / BR))
-    print(f'[plot] PES barrier: V_ts = {V_ts:.2f} cm^-1, omega = {omega_ts:.1f} cm^-1')
+    def V_coll(Rv, rv):                           # r(BC) = rv, A at Jacobi (Rv, gamma = 0)
+        return bkmp2.V_h3_angstrom(float(rv), max(Rv - 0.5 * rv, 0.2),
+                                   Rv + 0.5 * rv, cm1=True) - V_asym
+
+    R_grid = np.linspace(1.30, 1.50, 201)         # d = 2R/3 from 0.867 to 1.0 A (contains the stationary point)
+    V_line = np.array([V_coll(Rv, 2.0 * Rv / 3.0) for Rv in R_grid])
+    i_s = int(np.argmin(V_line))
+    V_ts, R_ts = float(V_line[i_s]), float(R_grid[i_s])
+    d_ts = 2.0 * R_ts / 3.0
+    # normal to the 30-degree line in mass-scaled coordinates: n = (-1/2, sqrt(3)/2)
+    sR, sr = np.sqrt(BR), np.sqrt(Br)
+    dq = 0.002      # converged: 1065i (dq=0.005), 1067i (dq<=0.002)
+    def Vn(q):
+        return V_coll(R_ts - 0.5 * sR * q, 2.0 * R_ts / 3.0 + 0.5 * np.sqrt(3.0) * sr * q)
+    curv = (Vn(dq) - 2.0 * V_ts + Vn(-dq)) / dq ** 2      # cm^-1 per (mass-scaled length)^2
+    omega_ts = float(np.sqrt(max(-curv, 0.0)))            # imaginary frequency, cm^-1
+    print(f'[plot] BKMP2 collinear saddle: d = {d_ts:.4f} A, V = {V_ts:.1f} cm^-1, '
+          f'barrier frequency {omega_ts:.0f}i cm^-1 (curvature {curv:.1f})')
     Ec_dense = np.linspace(80.0, 1300.0, 300)
-    P_eckart = 1.0 / (1.0 + np.exp(2.0 * np.pi * (V_ts - Ec_dense) / omega_ts))
+    # parabolic-barrier estimate P = [1 + exp(-2 pi (E - V_ts)/omega)]^-1; V and
+    # omega from the PES (no fitted parameter), but it is a crude model: the
+    # measured quantity 1-|S00|^2 also contains rotational excitation
+    with np.errstate(over='ignore', invalid='ignore'):
+        P_est = 1.0 / (1.0 + np.exp(2.0 * np.pi * (V_ts - Ec_dense) / omega_ts))
 
     fig = plt.figure(figsize=(15, 11), dpi=300)
     plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 10})
@@ -78,22 +102,19 @@ def main():
     # Panel (a): Quantum Tunneling Reaction Probability (Log Scale)
     # -------------------------------------------------------------
     ax_a = fig.add_subplot(gs[0, 0])
-    ax_a.plot(Ec_dense, P_eckart, 'r--', lw=2.0, alpha=0.85,
-              label=rf'Eckart model from the PES cut ($V^\ddagger = {V_ts:.0f}$, $\omega = {omega_ts:.0f}$ cm$^{{-1}}$)')
-    ax_a.semilogy(Ec, P_loss, 'bo-', lw=2.2, markersize=7,
-                  label=r'Computed non-elastic loss $1 - |S_{00}(E_c)|^2$')
-
-    # Highlight the sub-barrier region (energy below the computed barrier)
-    ax_a.axvspan(80, min(400, V_ts), color='skyblue', alpha=0.15,
-                 label=rf'$E_c < V^\ddagger$ (sub-barrier)')
-    ax_a.set_xlabel(r'Collision Energy $E_c$ (cm$^{-1}$)', fontsize=11, fontweight='bold')
-    ax_a.set_ylabel(r'Reaction / Inelastic Probability $P_{\mathrm{react}}$ (log scale)', fontsize=11, fontweight='bold')
-    ax_a.set_title(r'(a) Tunneling Dynamics Beneath the BKMP2 Barrier' '\n'
-                   r'Computed non-elastic loss vs an Eckart model with no fitted parameters',
-                   fontsize=12, fontweight='bold')
+    ax_a.plot(Ec_dense, P_est, 'r--', lw=2.0, alpha=0.85,
+              label=rf'parabolic-barrier estimate from the PES: $V^\ddagger = {V_ts:.0f}$, '
+                    rf'$\omega = {omega_ts:.0f}$ cm$^{{-1}}$')
+    ax_a.plot(Ec, P_loss, 'bo-', lw=2.0, markersize=5,
+              label=r'computed non-elastic loss $1 - |S_{00}(E_c)|^2$')
+    ax_a.axhline(0.0, color='gray', lw=0.6)
+    ax_a.set_xlabel(r'Collision energy $E_c$ (cm$^{-1}$)', fontsize=11, fontweight='bold')
+    ax_a.set_ylabel(r'$1 - |S_{00}|^2$  (linear scale)', fontsize=11, fontweight='bold')
+    ax_a.set_title(r'(a) Non-elastic loss of the elastic $J=0$ channel' '\n'
+                   r'computed values (points below the roundoff level $5\times 10^{-11}$ sit on the axis)',
+                   fontsize=11, fontweight='bold')
     ax_a.set_xlim(80, 1250)
-    # no axis clipping: the full computed range is shown
-    ax_a.grid(True, which='both', ls=':', alpha=0.5)
+    ax_a.grid(True, ls=':', alpha=0.5)
     ax_a.legend(fontsize=9, loc='upper left', framealpha=0.95)
 
     # -------------------------------------------------------------
@@ -165,14 +186,16 @@ def main():
     ax_d.semilogy(Ec, s_abs_err * 100, 'g-s', lw=1.8, markersize=6, label=r'$|S_{00}|$ Error ($\times 10^{-2}$)')
     ax_d.semilogy(Ec, phase_err, 'm-^', lw=1.8, markersize=6, label=r'Phase Error $|\Delta \theta|$ (deg)')
 
-    ax_d.axhline(1.0, color='r', ls='--', lw=1.8, label=r'Mandatory Threshold $1.0\%$')
-    ax_d.axhline(0.1, color='darkgreen', ls=':', lw=1.5, label=r'Sub-Per-Mille Threshold $0.1\%$')
+    ax_d.axhline(1.0, color='r', ls='--', lw=1.8, label=r'$1\%$ level')
+    ax_d.axhline(0.1, color='darkgreen', ls=':', lw=1.5, label=r'$0.1\%$ level')
 
-    ax_d.fill_between([80, 1250], 0, 1.0, color='green', alpha=0.06, label='Sub-1% Accuracy Zone')
+    ax_d.fill_between([80, 1250], 0, 1.0, color='green', alpha=0.06, label=r'below $1\%$')
     ax_d.set_xlabel(r'Collision Energy $E_c$ (cm$^{-1}$)', fontsize=11, fontweight='bold')
     ax_d.set_ylabel(r'Quantitative Metrics (log scale)', fontsize=11, fontweight='bold')
-    ax_d.set_title(r'(d) Multi-Energy PINN Accuracy' '\n'
-                   + rf'Relative $L^2$ Error: Mean {mean_l2:.3f}%, Max {max_l2:.3f}%',
+    grids = sorted({str(r.get('grid')) for r in records})
+    ax_d.set_title(r'(d) Channel-subspace solver vs 3D FD reference' '\n'
+                   + rf'Relative $L^2$ Error: Mean {mean_l2:.3f}\%, Max {max_l2:.3f}\% '
+                     rf'(grid {grids[0]}, $n = {len(records)}$)',
                    fontsize=12, fontweight='bold')
     ax_d.set_xlim(80, 1250)
     # no axis clipping
@@ -182,7 +205,7 @@ def main():
     out_fig = ROOT / 'article' / 'fig' / 'fig_3d_energy_scan.png'
     plt.savefig(out_fig, dpi=300, bbox_inches='tight')
     plt.close()
-    print(f"[✓] Saved redesigned 3D energy scan figure to {out_fig}")
+    print(f'saved {out_fig}')
     return 0
 
 

@@ -144,7 +144,19 @@ def main(argv=None):
     ax.set_title('elastic S-matrix magnitude across grids/boxes')
     ax.legend(fontsize=9)
     ax.grid(alpha=0.3)
-    ax.text(0.02, 0.06, 'spread $\\leq 10^{-5}$ (grids) / $10^{-4}$ (R-box)',
+    # spread of |S00| over the grid refinements and over the box edges, computed
+    grid_labs = ['nR240', 'nG20', 'nr60']
+    box_labs = ['Rbox10', 'rbox22']
+    def spread(labs):
+        out = []
+        for E in (400, 800):
+            base = abs(data[(E, 'baseline')]['S00'])
+            out.append(max(abs(abs(data[(E, lab)]['S00']) - base) for lab in labs
+                           if (E, lab) in data))
+        return max(out) if out else float('nan')
+    ax.text(0.02, 0.06,
+            f'max deviation of $|S_00|$ from baseline:\n'
+            f'grid refinements {spread(grid_labs):.1e} / box edges {spread(box_labs):.1e}',
             transform=ax.transAxes, fontsize=8)
 
     # panel C: phase deviation from the baseline

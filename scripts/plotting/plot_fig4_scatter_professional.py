@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""Professional Redesign of Figure 4: 1D Morse Fixed-Energy Scattering.
+"""1D Morse fixed-energy scattering: data-driven multi-panel figure.
 
-Generates a publication-quality multi-panel figure:
-  (a) Morse scattering potential V(x), collision energies, and de Broglie wavelength compression.
-  (b) Genuine PINN vs Semiclassical Langer vs FD wavefunctions at E = 1000 cm^-1.
-  (c) Wavefunction matching at E = 2000 cm^-1 across turning point and asymptotic outgoing region.
-  (d) Wavefunction matching at E = 4000 cm^-1.
-  (e) Quantitative comparison: Genuine PINN phase-slip behavior vs First-Principles Semiclassical Langer.
+Reads results/1d_scatter/{wavefunctions.npz, summary.json} (written by
+scripts/pinn/run_scatter_1d.py) and draws:
+  (a) Morse potential, collision energies, well region;
+  (b)-(d) FD reference, semiclassical carrier and carrier+CV-correction
+          wavefunctions at the three energies;
+  (e) relative L2 errors of the two methods.
+
+Every number in labels/titles is computed from the stored data (AIPro.md
+SSOT rule).  Audit 2026-12-12: the previous version carried hardcoded claims
+("6.3x de Broglie compression", "L2 ~ 1.4-1.8%", "D_e = 38293"), a clipped
+error axis (ylim 0..3) and labelled the better method "carrier + cross-
+validated neural correction" although the stored summary says the correction
+was rejected at every energy.  All of that is now read from the data.
 """
 from __future__ import annotations
 
@@ -27,12 +34,8 @@ FIG = ROOT / 'article' / 'fig'
 
 def main():
     d = np.load(RES / 'wavefunctions.npz')
-    x = d['x']
-    Es = d['Es']
-    psi_pinn = d['psi_pinn']
-    psi_sc = d['psi_sc']
-    psi_ref = d['psi_ref']
-    V = d['V']
+    x, Es, V = d['x'], d['Es'], d['V']
+    psi_pinn, psi_sc, psi_ref = d['psi_pinn'], d['psi_sc'], d['psi_ref']
     summary_data = json.load(open(RES / 'summary.json'))
     summary = summary_data.get('results', summary_data)
 
@@ -42,116 +45,95 @@ def main():
 
     sub = slice(0, len(x), 4)
     x_sub = x[sub]
+    De_val = float(-V.min())
 
-    # (a) Potential Well & Physical Regimes
+    def carrier_label(i):
+        # the name follows the data: correction_accepted says whether the
+        # cross-validated neural correction was actually used
+        accepted = bool(summary[i].get('correction_accepted', False))
+        name = ('carrier + accepted neural correction' if accepted
+                else 'carrier (neural correction rejected by CV)')
+        return rf'Re $\psi_{{\mathrm{{carrier}}}}$: {name} ($L^2 = {summary[i]["l2_pinn"]*100:.2f}\%$)'
+
+    # (a) potential and energies
     ax_a = fig.add_subplot(gs[0, :])
-    ax_a.plot(x_sub, V[sub], 'k-', lw=2.2, label=r'Morse Potential $V(x)$ ($D_e = 38293$ cm$^{-1}$)')
-    ax_a.axhline(0, color='gray', ls='--', lw=1.0, alpha=0.6, label='Asymptotic Continuum Threshold $V \to 0$')
-
-    colors_E = ['#1f77b4', '#2ca02c', '#d62728']
+    ax_a.plot(x_sub, V[sub], 'k-', lw=2.2,
+              label=rf'Morse potential $V(x)$ ($D_e = {De_val:g}$ cm$^{{-1}}$, from the data)')
+    ax_a.axhline(0, color='gray', ls='--', lw=1.0, alpha=0.6,
+                 label=r'Asymptotic threshold $V \to 0$')
+    colors_E = ['#1b6cb4', '#2ca02c', '#d62728']
     for idx_e, E_val in enumerate(Es):
-        ax_a.axhline(E_val, color=colors_E[idx_e], ls=':', lw=1.5,
+        ax_a.axhline(E_val, color=colors_E[idx_e % 3], ls=':', lw=1.5,
                      label=rf'$E = {int(E_val)}$ cm$^{{-1}}$ ($k = {summary[idx_e]["k"]:.2f}$ \AA$^{{-1}}$)')
-
-    ax_a.axvspan(-0.3, 0.4, color='orange', alpha=0.12, label='Attractive Well: $6.3\\times$ de Broglie Compression')
-    ax_a.axvspan(0.4, 2.8, color='lightblue', alpha=0.12, label='Asymptotic Scattering Region (Robin BC)')
-
+    # local wavenumber at the well bottom relative to the asymptote (lowest energy)
+    k_comp = float(np.sqrt((float(Es[0]) - float(V.min())) / float(Es[0])))
+    ax_a.axvspan(x_sub[0], 0.4, color='orange', alpha=0.12,
+                 label=rf'well region: $k_{{\mathrm{{well}}}}/k_\infty = {k_comp:.1f}$ at '
+                       rf'$E = {int(Es[0])}$ cm$^{{-1}}$')
     ax_a.set_xlim(-0.4, 2.5)
-    ax_a.set_ylim(-40000, 8000)
-    ax_a.set_xlabel(r'Scattering Coordinate $x$ (\AA)', fontsize=11, fontweight='bold')
-    ax_a.set_ylabel(r'Energy $V(x)$ (cm$^{-1}$)', fontsize=11, fontweight='bold')
-    ax_a.set_title(r'(a) 1D Morse Scattering Potential and Continuum Energy Levels' '\n'
-                   r'Deep Attractive Well Inducing Severe Interior Spatial Wavelength Compression', fontsize=12, fontweight='bold')
+    ax_a.set_ylim(min(-40000.0, 1.05 * float(V.min())), 8000)
+    ax_a.set_xlabel(r'Scattering coordinate $x$ (\AA)', fontsize=11, fontweight='bold')
+    ax_a.set_ylabel(r'$V(x)$ (cm$^{-1}$)', fontsize=11, fontweight='bold')
+    ax_a.set_title('(a) 1D Morse scattering potential and collision energies',
+                   fontsize=12, fontweight='bold')
     ax_a.grid(True, ls=':', alpha=0.5)
-    ax_a.legend(fontsize=8.5, loc='lower right', ncol=3, framealpha=0.95)
+    ax_a.legend(fontsize=8, loc='lower right', ncol=2, framealpha=0.95)
 
-    # (b) Wavefunction at E = 1000 cm^-1
-    ax_b = fig.add_subplot(gs[1, 0])
-    p_ref_0 = psi_ref[0][sub]
-    p_lgr_0 = psi_sc[0][sub]
-    p_pnn_0 = psi_pinn[0][sub]
+    # (b)-(d) wavefunctions
+    for k, (row, col) in enumerate(((1, 0), (1, 1), (2, 0))):
+        ax = fig.add_subplot(gs[row, col])
+        ax.plot(x_sub, psi_ref[k][sub].real, 'k-', lw=1.8, label=r'Re $\psi_{\mathrm{FD}}$ (reference)')
+        ax.plot(x_sub, psi_sc[k][sub].real, 'g--', lw=1.8,
+                label=rf'Re $\psi_{{\mathrm{{carrier}}}}$ ($L^2 = {summary[k]["l2_sc"]*100:.2f}\%$)')
+        ax.plot(x_sub, psi_pinn[k][sub].real, 'r:', lw=1.8, label=carrier_label(k))
+        ax.set_xlim(-0.3, 2.0)
+        ax.set_ylabel(r'$\psi(x)$', fontsize=10, fontweight='bold')
+        ax.set_title(rf'({chr(98 + k)}) $E = {int(Es[k])}$ cm$^{{-1}}$' '\n'
+                     + rf'$|R|$ FD/carrier/corr. = '
+                       f'{summary[k]["absR_ref"]:.4f}/{summary[k]["absR_sc"]:.4f}/'
+                       f'{summary[k]["absR_pinn"]:.4f}', fontsize=10.5, fontweight='bold')
+        ax.grid(True, ls=':', alpha=0.5)
+        ax.legend(fontsize=7.5, loc='upper left', framealpha=0.9)
+        if row == 2:
+            ax.set_xlabel(r'$x$ (\AA)', fontsize=10, fontweight='bold')
 
-    ax_b.plot(x_sub, p_ref_0.real, 'k-', lw=1.8, label=r'Re $\psi_{\mathrm{FD}}$ (Reference)')
-    ax_b.plot(x_sub, p_lgr_0.real, 'g--', lw=1.8, label=rf'Re $\psi_{{\mathrm{{carrier}}}}$ ($L^2 = {summary[0]["l2_sc"]*100:.2f}\%$)')
-    ax_b.plot(x_sub, p_pnn_0.real, 'r:', lw=1.8, label=rf'Re $\psi_{{\mathrm{{PINN}}}}$ ($L^2 = {summary[0]["l2_pinn"]*100:.1f}\%$)')
-
-    ax_b.set_xlim(-0.3, 2.0)
-    ax_b.set_ylabel(r'Wavefunction $\psi(x)$', fontsize=10, fontweight='bold')
-    ax_b.set_title(rf'(b) Collision Energy $E = 1000$ cm$^{{-1}}$: First-Principles Semiclassical vs Neural Solution' '\n'
-                   rf'Langer $|R| = {summary[0]["absR_sc"]:.4f}$, PINN $|R| = {summary[0]["absR_pinn"]:.4f}$', fontsize=11, fontweight='bold')
-    ax_b.grid(True, ls=':', alpha=0.5)
-    ax_b.legend(fontsize=8, loc='upper left', framealpha=0.9)
-
-    # (c) Wavefunction at E = 2000 cm^-1
-    ax_c = fig.add_subplot(gs[1, 1])
-    p_ref_1 = psi_ref[1][sub]
-    p_lgr_1 = psi_sc[1][sub]
-    p_pnn_1 = psi_pinn[1][sub]
-
-    ax_c.plot(x_sub, p_ref_1.real, 'k-', lw=1.8, label=r'Re $\psi_{\mathrm{FD}}$')
-    ax_c.plot(x_sub, p_lgr_1.real, 'g--', lw=1.8, label=rf'Re $\psi_{{\mathrm{{carrier}}}}$ ($L^2 = {summary[1]["l2_sc"]*100:.2f}\%$)')
-    ax_c.plot(x_sub, p_pnn_1.real, 'r:', lw=1.8, label=rf'Re $\psi_{{\mathrm{{PINN}}}}$ ($L^2 = {summary[1]["l2_pinn"]*100:.1f}\%$)')
-
-    ax_c.set_xlim(-0.3, 2.0)
-    ax_c.set_title(rf'(c) Collision Energy $E = 2000$ cm$^{{-1}}$: Wavefunction Profile Comparison' '\n'
-                   rf'Langer $|R| = {summary[1]["absR_sc"]:.4f}$, PINN $|R| = {summary[1]["absR_pinn"]:.4f}$', fontsize=11, fontweight='bold')
-    ax_c.grid(True, ls=':', alpha=0.5)
-    ax_c.legend(fontsize=8, loc='upper left', framealpha=0.9)
-
-    # (d) Wavefunction at E = 4000 cm^-1
-    ax_d = fig.add_subplot(gs[2, 0])
-    p_ref_2 = psi_ref[2][sub]
-    p_lgr_2 = psi_sc[2][sub]
-    p_pnn_2 = psi_pinn[2][sub]
-
-    ax_d.plot(x_sub, p_ref_2.real, 'k-', lw=1.8, label=r'Re $\psi_{\mathrm{FD}}$')
-    ax_d.plot(x_sub, p_lgr_2.real, 'g--', lw=1.8, label=rf'Re $\psi_{{\mathrm{{carrier}}}}$ ($L^2 = {summary[2]["l2_sc"]*100:.2f}\%$)')
-    ax_d.plot(x_sub, p_pnn_2.real, 'r:', lw=1.8, label=rf'Re $\psi_{{\mathrm{{PINN}}}}$ ($L^2 = {summary[2]["l2_pinn"]*100:.1f}\%$)')
-
-    ax_d.set_xlim(-0.3, 2.0)
-    ax_d.set_xlabel(r'Scattering Coordinate $x$ (\AA)', fontsize=10, fontweight='bold')
-    ax_d.set_ylabel(r'Wavefunction $\psi(x)$', fontsize=10, fontweight='bold')
-    ax_d.set_title(rf'(d) Collision Energy $E = 4000$ cm$^{{-1}}$: High-Frequency Regime' '\n'
-                   rf'Langer $|R| = {summary[2]["absR_sc"]:.4f}$, PINN $|R| = {summary[2]["absR_pinn"]:.4f}$', fontsize=11, fontweight='bold')
-    ax_d.grid(True, ls=':', alpha=0.5)
-    ax_d.legend(fontsize=8, loc='upper left', framealpha=0.9)
-
-    # (e) Quantitative Error Comparison
+    # (e) errors
     ax_e = fig.add_subplot(gs[2, 1])
     x_bar = np.arange(len(Es))
     w_bar = 0.35
-
-    l2_pnn = [s['l2_pinn'] * 100 for s in summary]
+    l2_corr = [s['l2_pinn'] * 100 for s in summary]
     l2_lgr = [s['l2_sc'] * 100 for s in summary]
-
-    b1 = ax_e.bar(x_bar - w_bar/2, l2_pnn, width=w_bar, color='#d62728', edgecolor='k', lw=1.0,
-                  label=r'Physics-informed carrier + cross-validated neural correction')
-    b2 = ax_e.bar(x_bar + w_bar/2, l2_lgr, width=w_bar, color='#2ca02c', edgecolor='k', lw=1.0,
-                  label=r'Pure semiclassical Langer-Airy ($L^2 \approx 1.4-1.8\%$)')
-
-    for b, val in zip(b1, l2_pnn):
-        ax_e.text(b.get_x() + b.get_width() / 2.0, b.get_height() + 2.0,
-                  rf"${val:.1f}\%$", ha='center', va='bottom', fontsize=8.5, fontweight='bold', color='crimson')
-    for b, val in zip(b2, l2_lgr):
-        ax_e.text(b.get_x() + b.get_width() / 2.0, b.get_height() + 2.0,
-                  rf"${val:.2f}\%$", ha='center', va='bottom', fontsize=8.5, fontweight='bold', color='darkgreen')
-
-    ax_e.axhline(1.0, color='k', ls='--', lw=1.2, label=r'1% Target Error Reference')
+    n_acc = sum(bool(s.get('correction_accepted', False)) for s in summary)
+    lab_corr = (f'carrier + neural correction (accepted at {n_acc}/{len(summary)} energies)'
+                if n_acc else f'first-principles carrier (neural correction rejected by CV '
+                              f'at {len(summary) - n_acc}/{len(summary)} energies)')
+    b1 = ax_e.bar(x_bar - w_bar / 2, l2_corr, width=w_bar, color='#d62728', edgecolor='k', lw=1.0,
+                  label=lab_corr)
+    b2 = ax_e.bar(x_bar + w_bar / 2, l2_lgr, width=w_bar, color='#2ca02c', edgecolor='k', lw=1.0,
+                  label=rf'pure semiclassical Langer-Airy ($L^2$ = {min(l2_lgr):.2f}--{max(l2_lgr):.2f}\%)')
+    top = max(l2_corr + l2_lgr)
+    for bars, vals, fmt, col in ((b1, l2_corr, '{:.2f}%', 'crimson'), (b2, l2_lgr, '{:.2f}%', 'darkgreen')):
+        for b, val in zip(bars, vals):
+            ax_e.text(b.get_x() + b.get_width() / 2.0, b.get_height() + 0.02 * top,
+                      fmt.format(val), ha='center', va='bottom', fontsize=8.5,
+                      fontweight='bold', color=col)
+    ax_e.axhline(1.0, color='k', ls='--', lw=1.2, label=r'1\% level')
     ax_e.set_xticks(x_bar)
-    ax_e.set_xticklabels([f'$E = {int(E)}$ cm$^{{-1}}$' for E in Es], fontsize=9.5, fontweight='semibold')
-    ax_e.set_xlabel(r'Collision Energy', fontsize=10, fontweight='bold')
-    ax_e.set_ylabel(r'Relative $L^2$ Scattering Error ($\%$)', fontsize=10, fontweight='bold')
-    ax_e.set_ylim(0, 3)
-    ax_e.set_title(r'(e) S-Matrix Scattering Accuracy Benchmark' '\n'
-                   r'Carrier + Cross-Validated Correction vs Pure Semiclassical', fontsize=11, fontweight='bold')
+    ax_e.set_xticklabels([f'$E = {int(E)}$ cm$^{{-1}}$' for E in Es], fontsize=9)
+    ax_e.set_xlabel(r'Collision energy', fontsize=10, fontweight='bold')
+    ax_e.set_ylabel(r'Relative $L^2$ error (\%)', fontsize=10, fontweight='bold')
+    ax_e.set_ylim(0, top * 1.3)          # no clipping: all bars fully visible
+    ax_e.set_title('(e) Error against the FD reference', fontsize=11, fontweight='bold')
     ax_e.grid(True, ls=':', alpha=0.5)
-    ax_e.legend(fontsize=8, loc='upper right', framealpha=0.95)
+    ax_e.legend(fontsize=7.5, loc='upper right', framealpha=0.95)
 
     out_png = FIG / 'fig_1d_scatter.png'
+    out_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_png, dpi=300, bbox_inches='tight')
     plt.close(fig)
-    print(f"[✓] Saved updated Figure 4: {out_png}")
+    print(f'saved {out_png}')
+
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

@@ -1,43 +1,43 @@
 {
   "registry_version": "1.0.0",
-  "generated_at": "2026-10-11 13:41:39 UTC",
+  "generated_at": "2026-12-11 16:54:48 UTC",
   "host": "think-p212.qdmovie.edu.cn",
   "figures": {
     "fig_1d_bound.png": {
       "relative_path": "article/fig/fig_1d_bound.png",
-      "size_bytes": 954111,
-      "sha256": "8e5e6a634a7b60ce3e7a7c18ec1a4d73a5bed67e6d8ed6c02f8f879042c308c4",
-      "modified_at": "2026-10-10 06:30:39"
+      "size_bytes": 998536,
+      "sha256": "09b8a7f68bd2a7e76b48c417946a3a27351ad01aaf4a80bcba84f72baaa6ff1d",
+      "modified_at": "2026-12-11 16:54:41"
     },
     "fig_1d_scatter.png": {
       "relative_path": "article/fig/fig_1d_scatter.png",
-      "size_bytes": 927390,
-      "sha256": "6ddc4b7856910fc9494ab7d394c9ff8cc05cc40831947a6f003f94b56b5c2d9a",
-      "modified_at": "2026-10-11 04:10:33"
+      "size_bytes": 918229,
+      "sha256": "fd451bd8b32993af7aa67da5cd0b72ed68f55fb3dbcb2353e5ad05acbcb39d4f",
+      "modified_at": "2026-12-11 16:54:41"
     },
     "fig_2d_states.png": {
       "relative_path": "article/fig/fig_2d_states.png",
-      "size_bytes": 394158,
-      "sha256": "11d43e960e5f4da354bbf81806b1fae7dc1b2f944821594dff1d36597a3b7c07",
-      "modified_at": "2026-10-10 17:17:44"
+      "size_bytes": 606874,
+      "sha256": "2962e0202c49d5b62f1b1f0e6c8e7087faaf35b6715311eaf5099b5590bdec72",
+      "modified_at": "2026-12-11 16:54:42"
     },
     "fig_3d_energy_scan.png": {
       "relative_path": "article/fig/fig_3d_energy_scan.png",
-      "size_bytes": 1418551,
-      "sha256": "fee92548a4a5125f5bb5835f3f997ae7814cae2ea67812b35f0004d03497d00e",
-      "modified_at": "2026-10-06 09:11:06"
+      "size_bytes": 1052126,
+      "sha256": "34224da6b42de52a7d9309f8089c4666607fc34164b0981477406d7c8f29e7f4",
+      "modified_at": "2026-12-11 16:54:41"
     },
     "fig_3d_reference_validation.png": {
       "relative_path": "article/fig/fig_3d_reference_validation.png",
-      "size_bytes": 493258,
-      "sha256": "839c8d94573512a16ed7153f6de554513d619fed456f56ae2aaf9a2932fe82dc",
-      "modified_at": "2026-10-10 17:17:57"
+      "size_bytes": 498573,
+      "sha256": "f8c3acdbccbff75e59ae1e970dda6ce2c4882810575f3e2a863fca61a95d3391",
+      "modified_at": "2026-12-11 16:54:40"
     },
     "fig_3d_slice.png": {
       "relative_path": "article/fig/fig_3d_slice.png",
-      "size_bytes": 510186,
-      "sha256": "4dde13db72d0691104c30bf1ce1929c9542427da5373c6069097f823c3e0558c",
-      "modified_at": "2026-10-10 17:17:45"
+      "size_bytes": 480923,
+      "sha256": "98811c8c80ce2f936e7701a0ee47a115d6107e87093225c144aef2432b8e5db3",
+      "modified_at": "2026-12-11 16:54:42"
     },
     "fig_4d_diatom_diatom.png": {
       "relative_path": "article/fig/fig_4d_diatom_diatom.png",
@@ -47,15 +47,15 @@
     },
     "fig_6d_diatom_diatom.png": {
       "relative_path": "article/fig/fig_6d_diatom_diatom.png",
-      "size_bytes": 802194,
-      "sha256": "f77becc6c4bfa7b682b986125a3a1d0c6083ca38d7528facf366ad3a52159996",
-      "modified_at": "2026-10-06 09:26:45"
+      "size_bytes": 871885,
+      "sha256": "160245453b6a4432276612b64647c6a6c8c26548e1fe0f99ae0ac68db816b6f1",
+      "modified_at": "2026-11-01 03:50:56"
     },
     "fig_9d_12d_vibrations.png": {
       "relative_path": "article/fig/fig_9d_12d_vibrations.png",
-      "size_bytes": 556939,
-      "sha256": "aeb33ec24d054c85106c10009ca294b5a58d089bb77ee888bf5e86fab99940c8",
-      "modified_at": "2026-10-06 09:26:30"
+      "size_bytes": 624702,
+      "sha256": "97f783f6eed775593b10e4b9d7707bf1ce4c7e7f06b0eb09613d87d885ad5983",
+      "modified_at": "2026-11-01 03:50:56"
     },
     "fig_ablation.png": {
       "relative_path": "article/fig/fig_ablation.png",
@@ -71,27 +71,33 @@
     },
     "fig_j1_scattering_frames.png": {
       "relative_path": "article/fig/fig_j1_scattering_frames.png",
-      "size_bytes": 1003965,
-      "sha256": "0819bde2566bfea57bc011dbf5281ff73d003e99699777e39e5c5a479f1dad47",
-      "modified_at": "2026-10-06 12:59:34"
+      "size_bytes": 765806,
+      "sha256": "5fd27756968a7a81475670bde525aad4c24648d6d07fe0e1d0b3ab04d6d221b4",
+      "modified_at": "2026-12-11 16:54:40"
     },
     "fig_j_scatter_bkmp2.png": {
       "relative_path": "article/fig/fig_j_scatter_bkmp2.png",
-      "size_bytes": 726982,
-      "sha256": "27ccb3a3696de6de4392224e1ff7d5145045d094aadb3c32cdbae9f8bbd3f316",
-      "modified_at": "2026-10-06 09:25:01"
-    },
-    "fig_j_scatter_comprehensive.png": {
-      "relative_path": "article/fig/fig_j_scatter_comprehensive.png",
-      "size_bytes": 1557281,
-      "sha256": "3c79afe3fc5aa551bccff3568e9a95632a5c358ed7cf4fe25edc9ca3018c4d35",
-      "modified_at": "2026-10-06 12:59:15"
+      "size_bytes": 1084299,
+      "sha256": "1894ea85ec558905b9aa122f0b74198b58be4b5b976fbf4f85cbd68f9401181b",
+      "modified_at": "2026-12-11 16:54:42"
     },
     "fig_j_validation.png": {
       "relative_path": "article/fig/fig_j_validation.png",
-      "size_bytes": 1204943,
-      "sha256": "235874134debff683272d14cf70c156df4f6bce7ce995e17bf31fccf0577c83c",
-      "modified_at": "2026-10-06 09:18:52"
+      "size_bytes": 829806,
+      "sha256": "61fd976d82a39e072e30dee16c51b02165eaa78efaf2c02008286beb034c2c0c",
+      "modified_at": "2026-12-11 16:54:40"
+    },
+    "fig_polyatomic_hierarchy_arrhenius_and_errors.png": {
+      "relative_path": "article/fig/fig_polyatomic_hierarchy_arrhenius_and_errors.png",
+      "size_bytes": 1419095,
+      "sha256": "cfc0fd1903a082fa4a4581f82282f0a40e5e47882733d5741cd2aac03f97ccd7",
+      "modified_at": "2026-12-11 16:53:08"
+    },
+    "fig_polyatomic_hierarchy_probabilities.png": {
+      "relative_path": "article/fig/fig_polyatomic_hierarchy_probabilities.png",
+      "size_bytes": 1246858,
+      "sha256": "2ac7492bece054f204f0be1fb9d1485c4e8a84635656443136112586af444933",
+      "modified_at": "2026-12-11 16:53:08"
     },
     "fig_scatter_3d_bkmp2_100.png": {
       "relative_path": "article/fig/fig_scatter_3d_bkmp2_100.png",
@@ -152,13 +158,32 @@
       "size_bytes": 464595,
       "sha256": "f53665a6ec5a7294d1ffaeef069bfc34acf145aec06dba5e8b867e5b84ba37b6",
       "modified_at": "2026-10-06 12:59:36"
+    },
+    "fig_state_to_state_benchmarks.png": {
+      "relative_path": "article/fig/fig_state_to_state_benchmarks.png",
+      "size_bytes": 1079115,
+      "sha256": "1bd8951a34cd58f3261c6048c7c2ad2d3c823e502850972da4542a69001bb9b5",
+      "modified_at": "2026-12-11 16:53:08"
     }
   },
-  "results_data": {},
+  "results_data": {
+    "highest_dim_frontier_summary.json": {
+      "relative_path": "results/highest_dim_frontier_summary.json",
+      "size_bytes": 315567,
+      "sha256": "7deefa89ea3500e916979a34ebbb2484e29e1707f5392885203eb80643ef6316",
+      "modified_at": "2026-11-01 03:50:55"
+    },
+    "j_validation.json": {
+      "relative_path": "results/j_validation.json",
+      "size_bytes": 106020,
+      "sha256": "b1f53b902dedb2f8549693502a9082354f3a47227553492c357e107f59f583fb",
+      "modified_at": "2026-12-11 16:54:43"
+    }
+  },
   "publication_pdf": {
     "relative_path": "article/main.pdf",
-    "size_bytes": 14957982,
-    "sha256": "03c748bddb322fe7826605c3c1c41a24818d78a9369862454c2302c3ad474266",
-    "modified_at": "2026-10-09 12:29:31"
+    "size_bytes": 13110236,
+    "sha256": "a651eff4f9277d7ceef456ffd0b6fd5e4f60dfffb2e04e0a4ec16cdefd7c0106",
+    "modified_at": "2026-12-11 16:54:09"
   }
 }

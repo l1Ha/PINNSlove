@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Generate Cryptographic Artifact Manifest & Data Provenance Registry.
 
-Computes SHA-256 hashes, file sizes, timestamps, and physical metadata for:
-- All 18 publication-quality figures in article/fig/
-- All scientific result JSON archives in results/
-- The compiled 26-page academic paper article/main.pdf
+Computes SHA-256 hashes, file sizes and timestamps for every PNG in article/fig/,
+every top-level results/*.json (a few run-dependent reports excluded) and
+article/main.pdf.  A matching manifest only proves that the files are the ones
+that were registered; it says nothing about their correctness.
 
 Saves the verifiable registry to results/manifest.json.
 """

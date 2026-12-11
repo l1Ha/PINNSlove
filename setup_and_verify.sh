@@ -53,5 +53,5 @@ python3 scripts/validation/run_full_regression.py || { echo "ERROR: Regression s
 
 echo ""
 echo "================================================================================"
-echo "  ENVIRONMENT & DEPLOYMENT VERIFICATION SUCCESSFUL (100% GREEN)"
+echo "  ENVIRONMENT CHECKS, SMALL-SCOPE CHECKS AND REGRESSION SUITE ALL EXITED 0"
 echo "================================================================================"

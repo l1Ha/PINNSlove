@@ -7,8 +7,11 @@ both parities p = (+1, -1), and collision energies Ec = 100 ... 1200 cm^-1.
 
 Calculates:
 1. Exact Body-Fixed (BF) and Space-Fixed (SF) multi-channel wavefunctions.
-2. Exact frame equivalence ||chi_SF - chi_BF @ U|| < 10^-11.
-3. Multichannel S-matrix S^J_{j'l', jl}(Ec) and unitarity / reciprocity checks.
+2. Frame equivalence ||chi_SF - chi_BF @ U|| (discrete consistency of the
+   same box BVP in the two representations; measured, printed, not assumed).
+3. Multichannel S-matrix S^J_{j'l', jl}(Ec); reciprocity, incoming-amplitude
+   condition (the real test of the outer boundary) and the unitarity residual
+   (algebraic for S = B A^-1 -- informational only).
 4. Partial-wave state-to-state transition probabilities P^J_{j -> j'}(Ec).
 5. Partial-wave summed Integral Cross Sections (ICS) sigma_{0 -> j'}(Ec).
 6. State-to-state Differential Cross Sections (DCS) d sigma / d Omega(theta).
@@ -185,22 +188,29 @@ def plot_comprehensive_j_bkmp2(ics_results, dcs_results, all_results, energies, 
     # Panel (d): Numerical Conservation and Exact Frame Equivalence Checks
     ax = axes[1, 1]
     records = [v for v in all_results.values() if v is not None]
-    unitarity_all = [r['unitarity_residual'] for r in records]
-    bf_sf_diff_all = [r['bf_sf_diff'] for r in records]
     point_idx = np.arange(len(records))
 
-    ax.semilogy(point_idx, bf_sf_diff_all, 'gs', markersize=6,
-                label=r'Exact Frame Equivalence $\|\chi_{\mathrm{SF}} - \chi_{\mathrm{BF}} \mathbf{U}\|_\infty < 10^{-11}$')
-    ax.semilogy(point_idx, unitarity_all, 'ro', markersize=5,
-                label=r'S-matrix Flux Conservation $|1 - \sum |S|^2| < 10^{-5}$')
-    ax.axhline(1e-11, color='g', linestyle='--', alpha=0.7)
-    ax.axhline(1e-5, color='r', linestyle='--', alpha=0.7)
+    def series(key):
+        return [max(float(r[key]), 1e-18) for r in records]
+    ax.semilogy(point_idx, series('bf_sf_diff'), 'gs', ms=4,
+                label='BF/SF frame difference (discrete consistency), max '
+                      f'{max(series("bf_sf_diff")):.1e}')
+    ax.semilogy(point_idx, series('incoming_condition_residual'), 'o-', ms=3,
+                label='incoming-amplitude error (tests the outer condition), max '
+                      f'{max(series("incoming_condition_residual")):.1e}')
+    ax.semilogy(point_idx, series('reciprocity_residual'), '^-', ms=3,
+                label='reciprocity residual, max '
+                      f'{max(series("reciprocity_residual")):.1e}')
+    ax.semilogy(point_idx, series('unitarity_residual'), 'd', ms=3,
+                label='unitarity residual (algebraic for $S = B A^{-1}$), max '
+                      f'{max(series("unitarity_residual")):.1e}')
 
     ax.set_xlabel(r'Scattering State Index $(J, p, E_c)$', fontsize=11)
-    ax.set_ylabel(r'Maximum Absolute Error', fontsize=11)
-    ax.set_title(r'(d) Fundamental Conservation Laws & Frame Equivalence', fontsize=12)
+    ax.set_ylabel('residual', fontsize=11)
+    ax.set_title(r'(d) Consistency residuals (computed; outer condition: '
+                 + str(records[0].get('outgoing_bc', 'planewave')) + ')', fontsize=12)
     ax.grid(True, alpha=0.3)
-    ax.legend(fontsize=9, loc='center right')
+    ax.legend(fontsize=8, loc='center right')
 
     fig.suptitle(r'Authentic BKMP2 Multi-$J$ Coupled-Channel Reactive Scattering for $\mathrm{H} + \mathrm{H}_2$',
                  fontsize=14, y=0.98)
@@ -211,16 +221,20 @@ def plot_comprehensive_j_bkmp2(ics_results, dcs_results, all_results, energies, 
 
 
 def _bkmp2_worker(item):
+    """Returns ((J, p, Ec), result, status); status is
+    'ok' | 'no_open_channel' (physically closed: no channel of this (J, p) is
+    open at Ec) | 'exc' (an exception, printed and counted as a failure)."""
     J, p, Ec, nR, j_max, R_min, R_max = item
     try:
-        return (J, p, Ec), solve_j_scattering_bkmp2(
+        res = solve_j_scattering_bkmp2(
             J=J, parity=p, Ec=Ec, nR=nR, j_max=j_max, j_step=2,
             R_min=R_min, R_max=R_max
         )
+        return (J, p, Ec), res, ('ok' if res is not None else 'no_open_channel')
     except Exception as exc:  # noqa: BLE001 - report, never swallow
         print(f"FAILED J={J} p={p:+d} Ec={Ec}: "
               f"{type(exc).__name__}: {exc}", flush=True)
-        return (J, p, Ec), None
+        return (J, p, Ec), None, 'exc'
 
 
 def main(argv=None):
@@ -232,16 +246,20 @@ def main(argv=None):
     ap.add_argument('--R_min', type=float, default=0.7)
     ap.add_argument('--R_max', type=float, default=9.0)
     ap.add_argument('--production', action='store_true',
-                    help='production preset: nR=1000, j_max=6, R_max=12 A, '
-                         '24-point energy grid')
+                    help='production preset: R_max=20 A, h=12/1000 A (nR=1667), '
+                         'j_max=6, 23-point energy grid')
     ap.add_argument('--quick', action='store_true')
     ap.add_argument('--no-figure', action='store_true')
     args = ap.parse_args(argv)
 
     if args.production:
-        args.nR = 1000
+        # preset v2 (2026-12-12): matching radius chosen from the measured
+        # R_max dependence near the j=2 threshold (E_c = 400):
+        # max|S(R_max) - S(R_max=30)| = 1.8e-3 (12 A), 4e-4 (16 A), 1.25e-4 (20 A)
+        # -- scripts/validation/validate_j_scattering.py, T8.
+        args.R_max = 20.0
+        args.nR = int(round(args.R_max * (1000.0 / 12.0)))   # same h as before
         args.j_max = 6
-        args.R_max = 12.0
         if args.energies == ENERGIES_DEFAULT:
             args.energies = [float(e) for e in range(100, 1201, 50)]
 
@@ -273,7 +291,9 @@ def main(argv=None):
     with mp.Pool(processes=n_cpus) as pool:
         out_list = pool.map(_bkmp2_worker, tasks)
 
-    for (J, p, Ec), res in out_list:
+    n_exc = sum(1 for _, _, st in out_list if st == 'exc')
+    n_closed = sum(1 for _, _, st in out_list if st == 'no_open_channel')
+    for (J, p, Ec), res, _st in out_list:
         if res is not None:
             all_results[(J, p, Ec)] = res
             rec = {
@@ -286,6 +306,8 @@ def main(argv=None):
                 'open_channels_sf': [(int(j), int(l)) for (j, l) in res['open_channels_sf']],
                 'unitarity_residual': float(res['unitarity_residual']),
                 'reciprocity_residual': float(res['reciprocity_residual']),
+                'incoming_condition_residual': float(res['incoming_condition_residual']),
+                'outgoing_bc': str(res.get('outgoing_bc', 'planewave')),
                 'bf_sf_diff': float(res['bf_sf_diff']),
                 'S_diag_sf': [float(abs(s)) for s in np.diag(res['S_matrix_sf'])],
                 'S_matrix_sf': [[[float(v.real), float(v.imag)] for v in row]
@@ -294,10 +316,11 @@ def main(argv=None):
             records_json.append(rec)
 
     total_time = time.time() - t_start
-    n_failed = len(tasks) - len(records_json)
-    print(f"\n{len(records_json)}/{len(tasks)} scattering calculations completed "
-          f"in {total_time:.1f} s" +
-          (f" ({n_failed} FAILED and reported above)" if n_failed else ""))
+    n_failed = n_exc
+    print(f"\n{len(records_json)}/{len(tasks)} scattering states computed in "
+          f"{total_time:.1f} s; {n_closed} (J, p, E_c) combinations have no open "
+          f"channel (not computed)" +
+          (f"; {n_failed} FAILED with an exception (reported above)" if n_failed else ""))
 
     ics_results, dcs_results = compute_cross_sections(all_results, energies, js)
 
@@ -312,6 +335,7 @@ def main(argv=None):
         'worst_bf_sf_diff': float(max(r['bf_sf_diff'] for r in records_json)),
         'worst_unitarity': float(max(r['unitarity_residual'] for r in records_json)),
         'worst_reciprocity': float(max(r['reciprocity_residual'] for r in records_json)),
+        'worst_incoming_condition': float(max(r['incoming_condition_residual'] for r in records_json)),
         'nR': nR,
         'j_max': args.j_max,
         'R_min': args.R_min,
@@ -326,16 +350,44 @@ def main(argv=None):
         json.dump(summary_data, f, indent=2)
     print(f"Saved comprehensive results to {json_path}")
 
+    # slim, repository-tracked companion: configuration, consistency residuals
+    # and a sample of integral cross sections (the full file holds every S-matrix)
+    ics = summary_data['integral_cross_sections']
+    slim = {k: v for k, v in summary_data.items()
+            if k not in ('records', 'integral_cross_sections', 'differential_cross_sections')}
+    slim['n_records'] = len(records_json)
+    slim['n_failed'] = n_failed
+    slim['outgoing_bc'] = records_json[0]['outgoing_bc'] if records_json else None
+    slim['ics_sample'] = {f'{E:.0f}': ics[f'{E:.1f}'] for E in (200.0, 400.0, 800.0, 1200.0)
+                          if f'{E:.1f}' in ics}
+    slim_path = OUT / 'j_scatter_bkmp2_consistency.json'
+    with open(slim_path, 'w') as f:
+        json.dump(slim, f, indent=2)
+    print(f"Saved slim consistency summary to {slim_path}")
+
     # Plot comprehensive figure
     if not args.no_figure:
         fig_path = FIG / 'fig_j_scatter_bkmp2.png'
         plot_comprehensive_j_bkmp2(ics_results, dcs_results, all_results, energies, js, fig_path)
 
     print("\n" + "=" * 88)
-    print("CONSISTENCY & CONSERVATION SUMMARY:")
-    print(f"  Worst BF <-> SF Frame Equivalence Error : {summary_data['worst_bf_sf_diff']:.3e}  (TARGET: < 1e-10) -> PASS")
-    print(f"  Worst S-Matrix Flux Conservation Error : {summary_data['worst_unitarity']:.3e}  (TARGET: < 1e-4)  -> PASS")
-    print(f"  Total Cross Sections Evaluated: {len(ics_results)} energy points")
+    print("CONSISTENCY SUMMARY (each PASS/FAIL is computed from the stored values):")
+    ok_frame = summary_data['worst_bf_sf_diff'] < 1e-10
+    ok_rec = summary_data['worst_reciprocity'] < 1e-4
+    ok_inc = summary_data['worst_incoming_condition'] < 1e-3
+    print(f"  Worst BF <-> SF frame difference (discrete consistency) : "
+          f"{summary_data['worst_bf_sf_diff']:.3e}  (< 1e-10) -> "
+          f"{'PASS' if ok_frame else 'FAIL'}")
+    print(f"  Worst reciprocity residual (k_b S_bi = k_i S_ib)         : "
+          f"{summary_data['worst_reciprocity']:.3e}  (< 1e-4)  -> "
+          f"{'PASS' if ok_rec else 'FAIL'}")
+    print(f"  Worst incoming-amplitude error (tests the outer BC)      : "
+          f"{summary_data['worst_incoming_condition']:.3e}  (< 1e-3)  -> "
+          f"{'PASS' if ok_inc else 'FAIL'}")
+    print(f"  Worst unitarity residual (algebraic, informational)      : "
+          f"{summary_data['worst_unitarity']:.3e}")
+    print(f"  Outer condition: {summary_data['records'][0]['outgoing_bc']}; "
+          f"total cross sections evaluated: {len(ics_results)} energy points")
     print("=" * 88)
 
 

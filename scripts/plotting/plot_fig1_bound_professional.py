@@ -33,7 +33,7 @@ def main():
     psi_plot = data['psi_fd']
     
     # Morse analytical potential parameters from summary
-    De = 38293.0
+    De = float(-np.min(data['V']))          # D_e from the stored potential
     a = 1.94286
     V_plot = De * (1.0 - np.exp(-a * x_plot))**2 - De
 
@@ -51,7 +51,7 @@ def main():
     # (a) Morse Potential Well and Bound Levels
     # -------------------------------------------------------------------------
     ax_a = fig.add_subplot(gs[0, 0])
-    ax_a.plot(x_plot, V_plot, 'k-', lw=2.2, label=r'Morse Potential $V(x)$ ($D_e = 38293$ cm$^{-1}$)')
+    ax_a.plot(x_plot, V_plot, 'k-', lw=2.2, label=rf'Morse Potential $V(x)$ ($D_e = {De:g}$ cm$^{{-1}}$)')
     ax_a.axhline(0, color='gray', ls='--', lw=1.0, alpha=0.6, label='Dissociation Limit $V \to 0$')
 
     colors = plt.cm.tab10(np.linspace(0, 1, n_states))
@@ -68,7 +68,7 @@ def main():
         ax_a.text(x_plot[-1] - 0.2, E_lvl + 200, rf'$n={n}$', fontsize=8.5, fontweight='bold', color=colors[n])
 
     ax_a.set_xlim(-0.4, 2.5)
-    ax_a.set_ylim(-40000, 5000)
+    ax_a.set_ylim(min(-40000.0, 1.05 * V_plot.min()), 5000)
     ax_a.set_xlabel(r'Displacement Coordinate $x$ (\AA)', fontsize=11, fontweight='bold')
     ax_a.set_ylabel(r'Energy / Wavefunction Level (cm$^{-1}$)', fontsize=11, fontweight='bold')
     ax_a.set_title(r'(a) Morse Potential Well & Bound Vibrational Spectrum' '\n'
@@ -80,15 +80,17 @@ def main():
     # (b) Probability Density Distributions |psi_n(x)|^2
     # -------------------------------------------------------------------------
     ax_b = fig.add_subplot(gs[0, 1])
+    dens_max = []
     for n in range(n_states):
         prob_density = psi_plot[n]**2
         prob_density /= np.trapezoid(prob_density, x_plot)
+        dens_max.append(float(prob_density.max()))
         ax_b.plot(x_plot, prob_density, color=colors[n], lw=2.0,
                   label=rf'$n={n}$ ({n} nodal zeros)')
         ax_b.fill_between(x_plot, 0, prob_density, color=colors[n], alpha=0.12)
 
     ax_b.set_xlim(-0.4, 2.2)
-    ax_b.set_ylim(0, np.max(psi_plot[0]**2 / np.trapezoid(psi_plot[0]**2, x_plot)) * 1.1)
+    ax_b.set_ylim(0, max(dens_max) * 1.05)     # all states visible, no clipping
     ax_b.set_xlabel(r'Displacement Coordinate $x$ (\AA)', fontsize=11, fontweight='bold')
     ax_b.set_ylabel(r'Probability Density $|\psi_n(x)|^2$ (\AA$^{-1}$)', fontsize=11, fontweight='bold')
     ax_b.set_title(r'(b) Normalized Quantum Probability Densities' '\n'
@@ -109,16 +111,15 @@ def main():
                   rf"{val_str} cm$^{{-1}}$", ha='center', va='bottom', fontsize=8.5, fontweight='bold')
 
     ax_c.set_yscale('log')
-    ax_c.axhline(0.24, color='crimson', ls='--', lw=1.5, label=r'Ground State Error = $0.24$ cm$^{-1}$ ($0.0006\%$)')
     ax_c.set_xticks(x_idx)
     ax_c.set_xticklabels([f'$n={i}$' for i in range(n_states)], fontsize=10, fontweight='bold')
     ax_c.set_xlabel(r'Vibrational Quantum Number $n$', fontsize=11, fontweight='bold')
     ax_c.set_ylabel(r'Absolute Energy Error $|\Delta E_n|$ (cm$^{-1}$, log scale)', fontsize=11, fontweight='bold')
-    ax_c.set_title(r'(c) Pointwise Spectral Accuracy Distribution' '\n'
-                   r'Sub-Wavenumber Accuracy on Low Lying Molecular States', fontsize=12, fontweight='bold')
-    ax_c.set_ylim(0.05, 2000)
+    ax_c.set_title(r'(c) Pointwise Spectral Error $|\Delta E_n|$ (variational PINN $-$ exact)' '\n'
+                   + rf'ground state {errors[0]:.3f} cm$^{{-1}}$; largest {errors.max():.0f} cm$^{{-1}}$ '
+                     rf'($n={int(errors.argmax())}$)', fontsize=12, fontweight='bold')
+    ax_c.set_ylim(errors.min() / 3.0, errors.max() * 5.0)   # no clipping
     ax_c.grid(True, which='both', ls=':', alpha=0.5)
-    ax_c.legend(fontsize=8.5, loc='upper left', framealpha=0.95)
 
     # -------------------------------------------------------------------------
     # (d) Gramian Orthogonality Matrix <psi_m | psi_n>
@@ -149,8 +150,11 @@ def main():
     ax_d.set_yticklabels([f'$n={i}$' for i in range(n_states)], fontsize=9)
     ax_d.set_xlabel(r'State Index $n$', fontsize=11, fontweight='bold')
     ax_d.set_ylabel(r'State Index $m$', fontsize=11, fontweight='bold')
-    ax_d.set_title(r'(d) Gramian Orthogonality Verification Matrix' '\n'
-                   r'Strict Mutual Orthogonality (Off-Diagonal $< 6.6 \times 10^{-4}$)', fontsize=12, fontweight='bold')
+    off_diag = S_mat[~np.eye(n_states, dtype=bool)]
+    off_max = float(off_diag.max()) if off_diag.size else 0.0
+    ax_d.set_title(r'(d) Gramian Matrix $|\langle \psi_m | \psi_n \rangle|$' '\n'
+                   + rf'largest off-diagonal element $= {off_max:.1e}$ (computed)',
+                   fontsize=12, fontweight='bold')
 
     out_png = ROOT / 'article' / 'fig' / 'fig_1d_bound.png'
     fig.savefig(out_png, dpi=300, bbox_inches='tight')

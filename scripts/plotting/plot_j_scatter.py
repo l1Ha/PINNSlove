@@ -1,256 +1,169 @@
-"""Plotting script for J > 0 Reactive Scattering in Body-Fixed (BF) and Space-Fixed (SF) Frames.
-Generates comprehensive comparison figures showing channel wavefunctions, frame equivalence,
-Coriolis coupling structure, and S-matrix channel probabilities.
+"""J = 1 (p = -1) reactive scattering on the AUTHENTIC BKMP2 PES: Body-Fixed
+(BF) vs Space-Fixed (SF) representations, drawn from the production solver.
+
+Every panel is computed here by
+``src.conventional.bkmp2_j_coupled.solve_j_scattering_bkmp2`` (real BKMP2
+potential-matrix quadrature); nothing is prescribed.
+
+History (audit 2026-12-12): the previous version of this script solved a
+hand-written toy problem -- V(R) = 800/cosh^2((R-1.8)/0.5) times a hand-written
+channel coupling 1/(1+|j-j'|) -- while its figure was captioned as BKMP2.  The
+toy version is gone; this file now uses the same solver as
+``scripts/conventional/run_j_scatter_bkmp2.py``.
+
+Panel (c) is a DISCRETE CONSISTENCY check: the same box BVP solved in the two
+representations.  It is not an accuracy statement about the scattering state.
 """
+import sys
+from pathlib import Path
+
 import numpy as np
-import scipy.sparse as sp
-import scipy.sparse.linalg as spla
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import sys
-from pathlib import Path
+from matplotlib.gridspec import GridSpec
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from src.bkmp2_j_coupled import solve_j_scattering_bkmp2
 from src.j_frames import JAngularCoupling
-from src.reference import _fd_second
 
 
-def generate_j1_scatter_figure():
-    J = 1
-    parity = -1
-    Ec = 400.0
-    nR = 300
-    R_min = 0.7
-    R_max = 8.5
-
-    coupling = JAngularCoupling(J=J, j_max=2)
-    U, sf_ch, bf_ch, l_evals = coupling.full_frame_transformation(parity=parity)
+def generate_j1_scatter_figure(J=1, parity=-1, Ec=400.0, nR=800, j_max=2,
+                               R_min=0.7, R_max=10.0, inc_col=0):
+    res = solve_j_scattering_bkmp2(J=J, parity=parity, Ec=Ec, nR=nR, j_max=j_max,
+                                   j_step=2, R_min=R_min, R_max=R_max)
+    coupling = JAngularCoupling(J=J, j_max=j_max)
+    U, sf_ch, bf_ch, l_evals = coupling.full_frame_transformation(parity=parity,
+                                                                  j_step=2)
     n_ch = len(bf_ch)
-
-    R = np.linspace(R_min, R_max, nR)
-    hR = R[1] - R[0]
-    BR = coupling.BR
-
-    # Coriolis L^2 matrix in BF
+    R = res['R']
+    chi_sf = res['chi_sf'][:, :, inc_col]
+    chi_bf = res['chi_bf'][:, :, inc_col]
+    resid = np.abs(chi_sf - chi_bf @ U)
+    scale = float(np.max(np.abs(chi_sf)))
     L2_bf = np.zeros((n_ch, n_ch))
-    offset = 0
-    for j in range(3):
-        L2_b, k_list, _, _ = coupling.coriolis_matrix_j(j, parity)
-        nb = len(k_list)
-        if nb > 0:
-            L2_bf[offset:offset + nb, offset:offset + nb] = L2_b
-            offset += nb
+    off = 0
+    for j in range(0, j_max + 1, 2):
+        blk, kl, _, _ = coupling.coriolis_matrix_j(j, parity)
+        if len(kl):
+            L2_bf[off:off + len(kl), off:off + len(kl)] = blk
+            off += len(kl)
+    S = res['S_matrix_sf'][:, inc_col]
+    k = res['K_open']
+    prob = k * np.abs(S) ** 2 / k[inc_col]
+    open_sf = res['open_channels_sf']
 
-    L2_sf = np.diag(l_evals)
+    fig = plt.figure(figsize=(16, 11), dpi=250)
+    plt.rcParams.update({'font.family': 'sans-serif', 'font.size': 10})
+    gs = fig.add_gridspec(2, 3, hspace=0.32, wspace=0.28)
+    colors = plt.cm.tab10(np.linspace(0, 1, max(n_ch, 4)))
 
-    Brot = 60.85
-    E_rot_bf = np.array([Brot * j * (j + 1) for (j, K) in bf_ch])
-    E_rot_sf = np.array([Brot * j * (j + 1) for (j, l) in sf_ch])
+    ax = fig.add_subplot(gs[0, 0])
+    for c in range(n_ch):
+        ax.plot(R, np.abs(chi_sf[:, c]), color=colors[c], lw=1.6,
+                label=rf'$|j={sf_ch[c][0]}, l={sf_ch[c][1]}\rangle$')
+    ax.set_title('(a) Space-Fixed (SF) channel wavefunctions '
+                 rf'$|\chi_{{\mathrm{{SF}}}}(R)|$  ($J={J}$, $p={parity:+d}$, '
+                 rf'$E_c={Ec:.0f}$ cm$^{{-1}}$)', fontsize=11)
+    ax.set_xlabel(r'$R$ (\AA)')
+    ax.set_ylabel(r'$|\chi|$')
+    ax.legend(fontsize=9)
+    ax.grid(True, ls=':', alpha=0.6)
+    ax.set_xlim(R[0], R[-1])
 
-    K_sf = []
-    for j, l in sf_ch:
-        E_tr = Ec - Brot * j * (j + 1)
-        if E_tr > 0:
-            K_sf.append(np.sqrt(E_tr / BR))
-        else:
-            K_sf.append(1j * np.sqrt(-E_tr / BR))
-    K_sf = np.array(K_sf, dtype=complex)
+    ax = fig.add_subplot(gs[0, 1])
+    for c in range(n_ch):
+        ax.plot(R, np.abs(chi_bf[:, c]), color=colors[c], lw=1.6,
+                label=rf'$|j={bf_ch[c][0]}, K={bf_ch[c][1]}\rangle$')
+    ax.set_title('(b) Body-Fixed (BF) channel wavefunctions '
+                 rf'$|\chi_{{\mathrm{{BF}}}}(R)|$', fontsize=11)
+    ax.set_xlabel(r'$R$ (\AA)')
+    ax.set_ylabel(r'$|\chi|$')
+    ax.legend(fontsize=9)
+    ax.grid(True, ls=':', alpha=0.6)
+    ax.set_xlim(R[0], R[-1])
 
-    V0 = 800.0
-    V_scale = V0 / np.cosh((R - 1.8) / 0.5)**2
+    ax = fig.add_subplot(gs[0, 2])
+    for c in range(n_ch):
+        ax.semilogy(R, np.maximum(resid[:, c], 1e-300), color=colors[c], lw=1.5,
+                    label=rf'$|U^T \chi_{{\mathrm{{BF}}}} - \chi_{{\mathrm{{SF}}}}|$'
+                          rf'$_{{(j={sf_ch[c][0]}, l={sf_ch[c][1]})}}$')
+    worst = float(np.max(resid))
+    rel = worst / max(scale, 1e-300)
+    ax.set_title('(c) Frame-transformation residual (discrete consistency '
+                 'of the same BVP)\n' + rf'max $= {worst:.2e}$, relative to '
+                 rf'$\max|\chi|$: {rel:.2e}$', fontsize=11)
+    ax.set_xlabel(r'$R$ (\AA)')
+    ax.set_ylabel('pointwise absolute difference')
+    ax.grid(True, ls=':', alpha=0.6)
+    ax.legend(fontsize=8, loc='center right')
+    ax.set_xlim(R[0], R[-1])
 
-    C_bf = np.zeros((n_ch, n_ch))
-    for idx1, (j1, K1) in enumerate(bf_ch):
-        for idx2, (j2, K2) in enumerate(bf_ch):
-            if K1 == K2:
-                C_bf[idx1, idx2] = 1.0 / (1.0 + abs(j1 - j2))
-    C_sf = U.T @ C_bf @ U
-
-    # 1. Solve SF
-    T_R_sf = sp.kron(-BR * _fd_second(nR, hR, 4), sp.identity(n_ch), format='csr')
-    Cent_sf = sp.kron(sp.diags(BR / R**2), sp.diags(l_evals), format='csr')
-    Eint_sf = sp.kron(sp.identity(nR), sp.diags(E_rot_sf), format='csr')
-    V_mat_sf = sp.kron(sp.diags(V_scale), sp.csr_matrix(C_sf), format='csr')
-
-    H_sf = T_R_sf + Cent_sf + Eint_sf + V_mat_sf
-    A_sf = (H_sf - Ec * sp.identity(H_sf.shape[0])).astype(complex).tolil()
-    b_sf = np.zeros(nR * n_ch, dtype=complex)
-
-    for p in range(n_ch):
-        A_sf[p, :] = 0.0; A_sf[p, p] = 1.0; b_sf[p] = 0.0
-
-    coef = np.array([3.0, -4.0, 1.0]) / (2.0 * hR)
-    K0 = K_sf[0].real
-    source_sf = np.zeros(n_ch, dtype=complex)
-    source_sf[0] = -2j * K0 * np.exp(-1j * K0 * R[-1])
-
-    j_end = nR - 1
-    for p in range(n_ch):
-        row = j_end * n_ch + p
-        A_sf[row, :] = 0.0
-        A_sf[row, j_end * n_ch + p] = coef[0] - 1j * K_sf[p]
-        A_sf[row, (j_end - 1) * n_ch + p] = coef[1]
-        A_sf[row, (j_end - 2) * n_ch + p] = coef[2]
-        b_sf[row] = source_sf[p]
-
-    chi_sf = spla.spsolve(A_sf.tocsc(), b_sf).reshape(nR, n_ch)
-
-    # 2. Solve BF
-    T_R_bf = sp.kron(-BR * _fd_second(nR, hR, 4), sp.identity(n_ch), format='csr')
-    Cent_bf = sp.kron(sp.diags(BR / R**2), sp.csr_matrix(L2_bf), format='csr')
-    Eint_bf = sp.kron(sp.identity(nR), sp.diags(E_rot_bf), format='csr')
-    V_mat_bf = sp.kron(sp.diags(V_scale), sp.csr_matrix(C_bf), format='csr')
-
-    H_bf = T_R_bf + Cent_bf + Eint_bf + V_mat_bf
-    A_bf = (H_bf - Ec * sp.identity(H_bf.shape[0])).astype(complex).tolil()
-    b_bf = np.zeros(nR * n_ch, dtype=complex)
-
-    for p in range(n_ch):
-        A_bf[p, :] = 0.0; A_bf[p, p] = 1.0; b_bf[p] = 0.0
-
-    K_mat_bf = U @ np.diag(K_sf) @ U.T
-    source_bf = U @ source_sf
-
-    for p in range(n_ch):
-        row = j_end * n_ch + p
-        A_bf[row, :] = 0.0
-        for q in range(n_ch):
-            A_bf[row, j_end * n_ch + q] = -1j * K_mat_bf[p, q]
-        A_bf[row, j_end * n_ch + p] += coef[0]
-        A_bf[row, (j_end - 1) * n_ch + p] = coef[1]
-        A_bf[row, (j_end - 2) * n_ch + p] = coef[2]
-        b_bf[row] = source_bf[p]
-
-    chi_bf = spla.spsolve(A_bf.tocsc(), b_bf).reshape(nR, n_ch)
-
-    # 3. Transform BF to SF
-    chi_bf_to_sf = chi_bf @ U
-
-    # Extract S-matrix in SF
-    S_sf = np.zeros(n_ch, dtype=complex)
-    for p in range(n_ch):
-        if K_sf[p].imag == 0:
-            if p == 0:
-                S_sf[p] = (chi_sf[-1, p] - np.exp(-1j * K0 * R[-1])) / np.exp(1j * K0 * R[-1])
-            else:
-                S_sf[p] = chi_sf[-1, p] / np.exp(1j * K_sf[p].real * R[-1])
-
-    # ------------------ PLOTTING ------------------
-    fig = plt.figure(figsize=(16, 11))
-    gs = fig.add_gridspec(2, 3, height_ratios=[1.1, 1.0], hspace=0.32, wspace=0.28)
-
-    colors = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd']
-
-    # Panel 1: Space-Fixed (SF) Wavefunctions chi_SF(R)
-    ax1 = fig.add_subplot(gs[0, 0])
-    for ch_idx in range(n_ch):
-        j_val, l_val = sf_ch[ch_idx]
-        ax1.plot(R, np.abs(chi_sf[:, ch_idx]), color=colors[ch_idx], lw=1.6,
-                 label=rf'$|j={j_val}, l={l_val}\rangle$')
-    ax1.set_title(r'(a) Space-Fixed (SF) Wavefunctions $|\chi_{\mathrm{SF}}(R)|$', fontsize=11, fontweight='bold')
-    ax1.set_xlabel(r'$R$ (Å)', fontsize=10)
-    ax1.set_ylabel(r'Channel Amplitude $|\chi|$', fontsize=10)
-    ax1.legend(fontsize=9, loc='upper right')
-    ax1.grid(True, ls=':', alpha=0.6)
-    ax1.set_xlim(R_min, R_max)
-
-    # Panel 2: Body-Fixed (BF) Wavefunctions chi_BF(R)
-    ax2 = fig.add_subplot(gs[0, 1])
-    for ch_idx in range(n_ch):
-        j_val, K_val = bf_ch[ch_idx]
-        ax2.plot(R, np.abs(chi_bf[:, ch_idx]), color=colors[ch_idx], lw=1.6,
-                 label=rf'$|j={j_val}, K={K_val}\rangle$')
-    ax2.set_title(r'(b) Body-Fixed (BF) Wavefunctions $|\chi_{\mathrm{BF}}(R)|$', fontsize=11, fontweight='bold')
-    ax2.set_xlabel(r'$R$ (Å)', fontsize=10)
-    ax2.set_ylabel(r'Channel Amplitude $|\chi|$', fontsize=10)
-    ax2.legend(fontsize=9, loc='upper right')
-    ax2.grid(True, ls=':', alpha=0.6)
-    ax2.set_xlim(R_min, R_max)
-
-    # Panel 3: Exact Frame Equivalence Proof |U^T chi_BF - chi_SF|
-    ax3 = fig.add_subplot(gs[0, 2])
-    diff_channels = np.abs(chi_bf_to_sf - chi_sf)
-    for ch_idx in range(n_ch):
-        j_val, l_val = sf_ch[ch_idx]
-        lbl = r'$|U^\dagger \chi_{\mathrm{BF}} - \chi_{\mathrm{SF}}|_{(j=%d, l=%d)}$' % (j_val, l_val)
-        ax3.semilogy(R, np.maximum(diff_channels[:, ch_idx], 1e-16), color=colors[ch_idx], lw=1.5,
-                     label=lbl)
-    ax3.set_title(r'(c) Frame Transformation Residual (Exact)', fontsize=11, fontweight='bold')
-    ax3.set_xlabel(r'$R$ (Å)', fontsize=10)
-    ax3.set_ylabel(r'Pointwise Absolute Difference', fontsize=10)
-    ax3.axhline(1e-11, ls='--', color='gray', lw=1.0, label=r'Machine Tolerance $\sim 10^{-11}$')
-    ax3.legend(fontsize=8, loc='center right')
-    ax3.grid(True, ls=':', alpha=0.6)
-    ax3.set_xlim(R_min, R_max)
-    ax3.set_ylim(1e-15, 1e-9)
-
-    # Panel 4: Unitary Transformation Matrix U Heatmap
-    ax4 = fig.add_subplot(gs[1, 0])
-    im4 = ax4.imshow(U, cmap='coolwarm', vmin=-1.0, vmax=1.0)
-    ax4.set_title(r'(d) Unitary Matrix $U_{K, l}(J=1, j, p=-1)$', fontsize=11, fontweight='bold')
-    ax4.set_xticks(range(n_ch))
-    ax4.set_yticks(range(n_ch))
-    x_tick_labels = [r'$l=%d$' % l + '\n' + r'$(j=%d)$' % j for (j, l) in sf_ch]
-    y_tick_labels = [r'$K=%d$' % K + ' ' + r'$(j=%d)$' % j for (j, K) in bf_ch]
-    ax4.set_xticklabels(x_tick_labels, fontsize=8)
-    ax4.set_yticklabels(y_tick_labels, fontsize=8)
+    ax = fig.add_subplot(gs[1, 0])
+    im = ax.imshow(U, cmap='coolwarm', vmin=-1.0, vmax=1.0)
+    ax.set_title(rf'(d) Unitary frame transformation $U$ ($J={J}$, $p={parity:+d}$)',
+                 fontsize=11)
+    ax.set_xticks(range(n_ch))
+    ax.set_yticks(range(n_ch))
+    ax.set_xticklabels([rf'$K={K}$' + '\n' + rf'$(j={j})$' for (j, K) in bf_ch],
+                       fontsize=8)
+    ax.set_yticklabels([rf'$l={l}$' + '\n' + rf'$(j={j})$' for (j, l) in sf_ch],
+                       fontsize=8)
     for i in range(n_ch):
         for j in range(n_ch):
-            val = U[i, j]
-            if abs(val) > 1e-4:
-                ax4.text(j, i, f'{val:+.3f}', ha='center', va='center',
-                         color='black' if abs(val) < 0.65 else 'white', fontsize=8, fontweight='bold')
-    fig.colorbar(im4, ax=ax4, fraction=0.046, pad=0.04)
+            if abs(U[i, j]) > 1e-4:
+                ax.text(j, i, f'{U[i, j]:+.3f}', ha='center', va='center',
+                        fontsize=8, fontweight='bold',
+                        color='black' if abs(U[i, j]) < 0.65 else 'white')
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
 
-    # Panel 5: Coriolis Coupling L^2 Matrix in BF Frame
-    ax5 = fig.add_subplot(gs[1, 1])
-    im5 = ax5.imshow(L2_bf, cmap='viridis')
-    ax5.set_title(r'(e) Coriolis Operator $\hat{L}^2 = (\mathbf{J}-\mathbf{j})^2$ in BF', fontsize=11, fontweight='bold')
-    ax5.set_xticks(range(n_ch))
-    ax5.set_yticks(range(n_ch))
-    x_bf_ticks = [r'$K=%d$' % K + '\n' + r'$(j=%d)$' % j for (j, K) in bf_ch]
-    y_bf_ticks = [r'$K=%d$' % K + ' ' + r'$(j=%d)$' % j for (j, K) in bf_ch]
-    ax5.set_xticklabels(x_bf_ticks, fontsize=8)
-    ax5.set_yticklabels(y_bf_ticks, fontsize=8)
+    ax = fig.add_subplot(gs[1, 1])
+    im = ax.imshow(L2_bf, cmap='viridis')
+    ax.set_title(r'(e) Coriolis operator $\hat L^2 = (\mathbf{J}-\mathbf{j})^2$ in BF',
+                 fontsize=11)
+    ax.set_xticks(range(n_ch))
+    ax.set_yticks(range(n_ch))
+    ax.set_xticklabels([rf'$K={K}$' + '\n' + rf'$(j={j})$' for (j, K) in bf_ch],
+                       fontsize=8)
+    ax.set_yticklabels([rf'$K={K}$' + rf' $(j={j})$' for (j, K) in bf_ch], fontsize=8)
     for i in range(n_ch):
         for j in range(n_ch):
-            val = L2_bf[i, j]
-            if abs(val) > 1e-4:
-                ax5.text(j, i, f'{val:.2f}', ha='center', va='center',
-                         color='white' if val > 2.5 else 'black', fontsize=8, fontweight='bold')
-    fig.colorbar(im5, ax=ax5, fraction=0.046, pad=0.04)
+            if abs(L2_bf[i, j]) > 1e-4:
+                ax.text(j, i, f'{L2_bf[i, j]:.2f}', ha='center', va='center',
+                        fontsize=8, fontweight='bold',
+                        color='white' if L2_bf[i, j] > 2.5 else 'black')
+    fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
 
-    # Panel 6: S-matrix Channel Probabilities P_{j,l} = |S_{j,l}|^2
-    ax6 = fig.add_subplot(gs[1, 2])
-    labels_sf = [rf'$(j={j}, l={l})$' for (j, l) in sf_ch]
-    probs = np.abs(S_sf)**2
-    # Flux weighting for open channels: v_rel = K / mu_R
-    flux_weights = np.array([K_sf[p].real / K0 for p in range(n_ch)])
-    probs_flux = probs * flux_weights
-    
-    bars = ax6.bar(range(n_ch), probs_flux, color=colors, edgecolor='black', width=0.55)
-    ax6.set_title(r'(f) Open-Channel Probabilities $P_{(j, l)} = |S_{(j, l)}|^2 \frac{K_j}{K_0}$', fontsize=11, fontweight='bold')
-    ax6.set_xticks(range(n_ch))
-    ax6.set_xticklabels(labels_sf, rotation=25, ha='right', fontsize=9)
-    ax6.set_ylabel(r'Scattering Probability', fontsize=10)
-    ax6.grid(True, axis='y', ls=':', alpha=0.6)
-    for bar, val in zip(bars, probs_flux):
-        ax6.text(bar.get_x() + bar.get_width()/2.0, val + 0.02, f'{val*100:.1f}%',
-                 ha='center', va='bottom', fontsize=9, fontweight='bold')
-    ax6.set_ylim(0, 1.05)
+    ax = fig.add_subplot(gs[1, 2])
+    bars = ax.bar(range(len(open_sf)), prob, color=colors[:len(open_sf)],
+                  edgecolor='black', width=0.55)
+    ax.set_title(rf'(f) Probabilities $k_j|S_{{j{i}}}|^2/k_{i}$ from the extracted '
+                 r'$S$ (authentic BKMP2)' + '\n' + rf'$\sum_j P = {prob.sum():.6f}$ '
+                 rf'(algebraic for $S = B A^{{-1}}$)', fontsize=11)
+    ax.set_xticks(range(len(open_sf)))
+    ax.set_xticklabels([rf'$(j={j}, l={l})$' for (j, l) in open_sf], rotation=20,
+                       ha='right', fontsize=9)
+    ax.set_ylabel('flux-weighted probability')
+    ax.grid(True, axis='y', ls=':', alpha=0.6)
+    top = max(float(prob.max()), 1e-12)
+    ax.set_ylim(0, top * 1.18)
+    for bar, val in zip(bars, prob):
+        ax.text(bar.get_x() + bar.get_width() / 2.0, bar.get_height() + 0.02 * top,
+                f'{val * 100:.2f}%', ha='center', va='bottom', fontsize=9,
+                fontweight='bold')
 
-    fig.suptitle(r'Full Quantum Reactive Scattering with Non-Zero Angular Momentum $J = 1$ ($p = -1, E_c = 400\ \mathrm{cm}^{-1}$)' + '\n' +
-                 r'Rigorous Demonstration of Body-Fixed (BF) $\leftrightarrow$ Space-Fixed (SF) Representations & Exact Unitary Frame Transformation',
+    fig.suptitle(rf'Reactive scattering with $J = {J}$, $p = {parity:+d}$, '
+                 rf'$E_c = {Ec:.0f}$ cm$^{{-1}}$ on the authentic BKMP2 PES '
+                 rf'($n_R = {nR}$, $j_{{\max}} = {j_max}$, $R_{{\max}} = {R_max}$ \AA)',
                  fontsize=13, fontweight='bold', y=0.98)
-
     out_path = ROOT / 'article' / 'fig' / 'fig_j1_scattering_frames.png'
-    out_path.parent.mkdir(exist_ok=True)
-    plt.savefig(out_path, dpi=300)
-    plt.close()
-    print(f"Successfully generated figure: {out_path}")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, bbox_inches='tight')
+    plt.close(fig)
+    print(f'frame residual max = {worst:.3e} (relative {rel:.3e}); '
+          f'probabilities = {np.round(prob, 6)}; saved {out_path}')
     return out_path
 
 

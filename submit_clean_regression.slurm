@@ -32,20 +32,20 @@ export MKL_NUM_THREADS=1
 export PYTHONUNBUFFERED=1
 
 # 1. Environment and BKMP2 library check
-python3 scripts/check_environment.py
+python3 scripts/validation/check_environment.py
 
-# 2. Strict sub-per-mille scientific audit
-python3 scripts/audit_sub_permill_all.py
+# 2. Small-scope independent checks (NOT a repository-wide audit)
+python3 scripts/validation/audit_sub_permill_all.py
 
-# 3. Full 9-level regression test suite
-python3 scripts/run_full_regression.py
+# 3. Regression suite
+python3 scripts/validation/run_full_regression.py
 
-# 4. State-to-state multichannel scattering benchmarks
-python3 scripts/run_state_to_state_benchmarks.py
+# 4. Real J>0 coupled-channel validation (production solver vs exact references)
+python3 scripts/validation/validate_j_scattering.py
 
-# 5. Cryptographic manifest generation and verification
-python3 scripts/generate_manifest.py
-python3 scripts/verify_manifest.py
+# 5. Manifest generation and verification
+python3 scripts/validation/generate_manifest.py
+python3 scripts/validation/verify_manifest.py
 
 echo "================================================================================"
 echo "  SLURM JOB ${SLURM_JOB_ID} COMPLETED SUCCESSFULLY AT: $(date '+%Y-%m-%d %H:%M:%S')"
