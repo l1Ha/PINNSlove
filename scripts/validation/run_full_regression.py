@@ -118,6 +118,53 @@ def test_level_1b():
                       f'phase err = {phase_err:.4f} rad, {acc}'}
 
 
+def test_level_1c():
+    """Level 1c: Johnson sector propagator vs the EXACT constant-W map.
+
+    Frozen-coefficient sector maps must reproduce the analytic propagator
+    of u'' = W u exactly on a constant-W sector:
+        cs = cosh(sqrt(W) h),  Wsh = sinh(sqrt(W) h)/sqrt(W),
+        sh = sqrt(W) sinh(sqrt(W) h),
+    including the h in W^{-1/2} sinh(S) (its omission was a real defect
+    found 2026-12-11: the map was non-symplectic, u-update off by 1/h)."""
+    from src.conventional.logderivative_2d import sector_blocks
+
+    rng = np.random.default_rng(7)
+    h = 0.0071
+    err = err2 = 0.0
+    for wdiag in ((-3.0, 2.5, 0.0, -1e-8), (-200.0, 60.0, -0.5, 1e-3)):
+        W = np.diag(np.array(wdiag, dtype=float))
+        Qm, _ = np.linalg.qr(rng.standard_normal((4, 4)))
+        W = Qm @ W @ Qm.T
+        cs, Wsh, sh = sector_blocks(W, h)
+        lam, V = np.linalg.eigh(W)
+        sq = np.sqrt(lam.astype(complex)) * h
+        cs_ex = V @ np.diag(np.cosh(sq)) @ V.conj().T
+        # exact W^{-1/2} sinh(S), with the S -> 0 limit h
+        safe = np.abs(sq) > 1e-12
+        f1 = np.where(safe, np.sinh(sq) / np.where(
+            safe, np.sqrt(lam.astype(complex)), 1.0), h)
+        Wsh_ex = V @ np.diag(f1) @ V.conj().T
+        sh_ex = V @ np.diag(np.sqrt(lam.astype(complex))
+                            * np.sinh(sq)) @ V.conj().T
+        err = max(err, float(np.max(np.abs(cs - cs_ex))),
+                  float(np.max(np.abs(Wsh - Wsh_ex))),
+                  float(np.max(np.abs(sh - sh_ex))))
+        phi0 = rng.standard_normal(4) + 1j * rng.standard_normal(4)
+        dphi0 = rng.standard_normal(4) + 1j * rng.standard_normal(4)
+        phi1 = cs @ phi0 + Wsh @ dphi0
+        phi1_ex = cs_ex @ phi0 + Wsh_ex @ dphi0
+        dphi1 = sh @ phi0 + cs @ dphi0
+        dphi1_ex = sh_ex @ phi0 + cs_ex @ dphi0
+        err2 = max(err2, float(np.max(np.abs(phi1 - phi1_ex))),
+                   float(np.max(np.abs(dphi1 - dphi1_ex))))
+    assert err < 1e-12, f"Level 1c: sector block error {err:.2e} >= 1e-12"
+    assert err2 < 1e-12, f"Level 1c: state error {err2:.2e} >= 1e-12"
+    return {'name': 'Level 1c: Johnson Sector Propagator (Exact Constant-W Map)',
+            'status': 'PASS',
+            'metric': f'block err = {err:.2e}, state err = {err2:.2e}'}
+
+
 def test_level_2():
     """Level 2: 2D Water Bound States & 2D BKMP2 Reactive Scattering."""
     from scripts.conventional.run_scatter_server import solve_h2_scattering
@@ -212,6 +259,7 @@ def main():
     tests = [
         test_level_1,
         test_level_1b,
+        test_level_1c,
         test_level_2,
         test_level_3,
         test_level_4,

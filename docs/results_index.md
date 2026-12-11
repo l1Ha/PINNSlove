@@ -13,8 +13,10 @@
 | `server_2d/scatter2d_elm.json` | 随机特征线性配置（ELM）7 配置扫描 | `scripts/pinn/run_scatter_2d_elm.py` |
 | `server_2d/scatter2d_carrier.json` | 绝热载波 + 光滑修正基准 | `scripts/pinn/run_scatter_2d_carrier.py` |
 | `server_2d/scatter2d_diabatic.json` | diabatic 载波基准（§12 变换的实算检验） | `scripts/pinn/run_scatter_2d_diabatic.py` |
-| `server_2d/scatter2d_S_matrix.json` | **物理参考解**：Johnson 传播 S 矩阵 E_c 扫描（幺正闭合、可观测量 P_{0→j}） | `scripts/conventional/run_scatter_2d_scan.py` |
-| `server_2d/scatter2d_S_matrix_scan.json` | 自适应子步细扫描（80–500 cm⁻¹，共振结构；80–110 未收敛如实标记） | `scripts/conventional/run_scatter_2d_scan_adaptive.py` |
+| `server_2d/scatter2d_S_matrix_scan.json` | **物理参考解**：收敛配置（n_ch=64, n_quad=192, n_sub=16, R_lo=0.3）下的 19 点 P_{0→j}(E_c) 扫描，ΣP=1.000000000000（§16.2/§16.5） | `scripts/conventional/run_scatter_2d_scan.py` |
+| `server_2d/scatter2d_cc_convergence.json` | 参数收敛证据链：n_ch 16–72 阶梯（含 16–32 停滞）、求积 128/192/256、子步 8/16/32、内边界 0.6–0.2、外盒 R_hi 12 vs 9（§16.2） | `scripts/conventional/run_scatter_2d_cc_convergence.py` |
+| `server_2d/wave_reconstruction.json` | **波函数级参考**验收：通量不变量、远场拟合、DOP853 交叉验证阶梯、闭通道抑制、收敛通道集（§16.4） | `scripts/conventional/run_wave_reconstruction.py` |
+| `_wave_reconstruction.npz` | 内区波逐点数据（conv_R/conv_u/conv_du/conv_k：n_ch=64 收敛参考，E_c=200），供 PINN/ELM 物理态比较 | `scripts/conventional/run_wave_reconstruction.py` |
 
 ## 全维度（束缚态与散射）
 

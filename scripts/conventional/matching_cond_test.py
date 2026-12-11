@@ -45,7 +45,7 @@ def main():
         cs = V @ np.diag(np.cosh(sq)) @ V.conj().T
         safe = np.abs(sq) > 1e-14
         snr = np.where(safe, np.sinh(sq) / np.where(safe, sq, 1.0), 1.0)
-        Wsh = V @ np.diag(snr) @ V.conj().T
+        Wsh = V @ np.diag(snr * dt) @ V.conj().T   # W^{-1/2} sinh(S)
         sh = V @ np.diag(np.sqrt(lam.astype(complex))
                          * np.sinh(sq)) @ V.conj().T
         return cs, Wsh, sh

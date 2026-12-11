@@ -14,6 +14,9 @@
 #   6. 2D diabatic 基准        scripts/pinn/run_scatter_2d_diabatic.py
 #   7. 收敛研究 / CAP 扫描      scripts/conventional/run_scatter2d_convergence.py
 #                              scripts/conventional/run_cap_scan.py
+#   8. 2D 物理参考参数收敛      scripts/conventional/run_scatter_2d_cc_convergence.py
+#   9. 波函数级参考验收        scripts/conventional/run_wave_reconstruction.py
+#  10. 19 点物理观测扫描       scripts/conventional/run_scatter_2d_scan.py
 #
 # 结果回收: results/server_2d/（json + 日志），本地 python 结果保留在 results/。
 # =============================================================================
@@ -43,6 +46,9 @@ $PY scripts/pinn/run_scatter_2d_cap_benchmark.py   > results/cap_benchmark.log  
 $PY scripts/pinn/run_scatter_2d_elm.py             > results/elm_benchmark.log     2>&1
 $PY scripts/pinn/run_scatter_2d_carrier.py         > results/carrier_benchmark.log 2>&1
 $PY scripts/pinn/run_scatter_2d_diabatic.py        > results/diabatic_benchmark.log 2>&1
+$PY scripts/conventional/run_scatter_2d_cc_convergence.py > results/cc_convergence.log 2>&1
+$PY scripts/conventional/run_wave_reconstruction.py > results/wave_reconstruction.log 2>&1
+$PY scripts/conventional/run_scatter_2d_scan.py     > results/S_matrix_scan.log 2>&1
 echo ALL-DONE
 '"
 
