@@ -105,7 +105,8 @@ def test_hamiltonian_equivalence():
     spec_diff = np.max(np.abs(ev_bf - ev_sf))
     print(f"Max difference between H_bf and H_sf energy eigenvalues: {spec_diff:.3e}")
     assert spec_diff < 1e-12, "Hamiltonian eigenvalues differ between representations!"
-    print("[PASSED] Exact mathematical equivalence between BF and SF proven!")
+    print("[PASSED] BF/SF Hamiltonian spectra agree numerically to the 1e-12 threshold "
+          "(numerical verification, not a proof)")
 
 
 if __name__ == '__main__':

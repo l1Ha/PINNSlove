@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Run dense 121-point 3D BKMP2 reactive scattering scan (Ec = 50 .. 1250 cm^-1, step 10 cm^-1).
 
-Guarantees number of points > 100 (> 120 actual points).
-Runs in parallel across CPU cores.
+Runs 121 energies (50..1250 step 10) in parallel across CPU cores; the
+number of successfully computed points is printed (failures are not silently
+counted as successes).
 """
 from __future__ import annotations
 
@@ -47,7 +48,11 @@ def worker_task(ec_val: float):
         s_pred = c_pred[1] / c_pred[0]
 
         p_el = abs(s_ref)**2
-        p_inel = max(1.0 - p_el, 0.0)
+        # 1 - |S00|^2 is the total flux leaving the elastic channel (all
+        # inelastic + reactive channels).  It is NOT a separately computed
+        # reaction probability; the raw (unclamped) value and the unitarity
+        # deviation are both recorded instead of a silently clamped number.
+        p_loss_raw = 1.0 - p_el
 
         res = {
             'E_c_cm1': float(ec_val),
@@ -58,7 +63,8 @@ def worker_task(ec_val: float):
             'S00_ref_arg_deg': float(np.degrees(np.angle(s_ref))),
             'S00_pred_arg_deg': float(np.degrees(np.angle(s_pred))),
             'P_elastic': float(p_el),
-            'P_reaction_inelastic': float(p_inel),
+            'P_nonelastic_total_loss': float(p_loss_raw),
+            'unitarity_dev_S00': float(abs(p_el - 1.0)),
             'elapsed_sec': dt,
         }
         return res
@@ -87,7 +93,9 @@ def main():
 
     print("=" * 80)
     print(f"Finished {len(results)}/{n_points} points in {dt:.2f} s ({dt/len(results):.2f} s/pt avg).")
-    print(f"Max 3D Relative L2 Error: {max(r['l2_relative_error_3d'] for r in results)*100:.4f}% (< 1% guaranteed)")
+    max_l2 = max(r['l2_relative_error_3d'] for r in results)
+    print(f"Max 3D Relative L2 Error: {max_l2*100:.4f}% "
+          f"(< 1%: {max_l2 < 0.01}; {len(results)}/{n_points} points computed)")
     print("=" * 80)
 
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)

@@ -66,13 +66,18 @@ for n in range(N_STATES):
     ev = pinn.evaluate_energies((30, 30, 20) if args.quick else (60, 60, 32), state=n)
     ev2 = pinn.evaluate_energies((36, 36, 24) if args.quick else (72, 72, 36), state=n)
     agree = abs(ev['E_pde'] - ev2['E_pde'])
-    E_eval = ev['E_pde']
-    err = E_eval - vals_ref[n]
+    # PRIMARY error is the variational Rayleigh quotient (see run_2d_water).
+    err_var = E - vals_ref[n]
+    err_f1 = ev['E_pde'] - vals_ref[n]
+    err_f2 = ev2['E_pde'] - vals_ref[n]
+    err = err_var
     rows.append(dict(n=n, pinn=E, E_pde_finegrid=ev['E_pde'],
                      E_pde_finegrid2=ev2['E_pde'],
                      fine_grid_agreement=float(agree),
                      E_sob_finegrid=ev['E_sob'], ritz=ritz,
-                     dvr=float(vals_ref[n]), err=float(err)))
+                     dvr=float(vals_ref[n]),
+                     err_var=float(err_var), err_fine1=float(err_f1),
+                     err_fine2=float(err_f2), err=float(err)))
     print(f'state {n}: PINN(pool) {E:.2f}  PINN(fine grid, PDE form) '
           f'{ev["E_pde"]:.2f}  DVR {vals_ref[n]:.2f}  err {err:+.2f} cm-1',
           flush=True)
@@ -81,8 +86,9 @@ wall = time.time() - t0
 with open(OUT / 'energies.csv', 'w') as f:
     f.write('n,E_pinn_pool_cm1,E_pde_fine_cm1,E_pde_fine2_cm1,fine_grid_agreement_cm1,E_ritz_cm1,E_dvr_cm1,err_cm1\n')
     for r in rows:
-        f.write(f"{r['n']},{r['pinn']:.3f},{r['ritz']:.3f},{r['dvr']:.3f},"
-                f"{r['err']:.3f}\n")
+        f.write(f"{r['n']},{r['pinn']:.3f},{r['E_pde_finegrid']:.3f},"
+                f"{r['E_pde_finegrid2']:.3f},{r['fine_grid_agreement']:.3f},"
+                f"{r['ritz']:.3f},{r['dvr']:.3f},{r['err']:.3f}\n")
 
 # ground-state slice at gamma = gamma_e for plotting
 r_plot = np.linspace(0.6, 2.2, 111)
@@ -98,10 +104,16 @@ np.savez(OUT / 'slices.npz', r=r_plot, R=R_plot, chi0=chi_slice,
 
 summary = dict(
     system='H2O 3D (Jacobi r, R, gamma), J = 0, reduced chi = r R psi',
+    config=dict(n_states=N_STATES, n_quad=n_quad, quick=bool(args.quick),
+                dvr_grid='90 x 100 x 44' if not args.quick else '60 x 70 x 30'),
     method='variational PINN, mini-batch Adam + chunked LBFGS',
     reference='FD x FD x Legendre-DVR (90 x 100 x 44)',
     n_states=N_STATES, wall_time_s=wall,
+    error_definition=('err = variational Rayleigh quotient E - E_DVR; '
+                      'err_fine1/2 are the two fine-grid PDE evaluations'),
     max_abs_err_cm1=max(abs(r['err']) for r in rows),
+    max_abs_err_fine1_cm1=max(abs(r['err_fine1']) for r in rows),
+    max_fine_grid_disagreement_cm1=max(abs(r['fine_grid_agreement']) for r in rows),
     rows=rows)
 with open(OUT / 'summary.json', 'w') as f:
     json.dump(summary, f, indent=2)

@@ -262,6 +262,7 @@ def run_all():
 
 
 def plot_all_results(all_results):
+    n_pts = len(all_results)   # actual number of computed points (never hardcoded)
     FIG = ROOT / 'article' / 'fig'
     OUT = ROOT / 'results'
     FIG.mkdir(exist_ok=True, parents=True)
@@ -286,7 +287,7 @@ def plot_all_results(all_results):
             ax1.plot(Ecs, sigmas, parity_styles[p], color=J_colors[J],
                      lw=1.8, marker='o', markersize=2.5,
                      label=rf'$J={J}, p={p:+d}$')
-    ax1.set_title(r'(a) Total Cross-Section $\sigma_J(E_c)$ (121 pts)', fontsize=11, fontweight='bold')
+    ax1.set_title(r'(a) Total Cross-Section $\sigma_J(E_c)$ (' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax1.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax1.set_ylabel(r'$\sigma_J$ (Å$^2$)', fontsize=10)
     ax1.legend(fontsize=8)
@@ -304,7 +305,7 @@ def plot_all_results(all_results):
         sig_in = [r['sigma_inelastic'] for r in subset_p1]
         ax2.plot(Ecs, sig_el, '-', color=J_colors[J], lw=1.8, label=rf'$J={J}$ elastic')
         ax2.plot(Ecs, sig_in, '--', color=J_colors[J], lw=1.8, label=rf'$J={J}$ inelastic')
-    ax2.set_title(r'(b) Elastic vs. Inelastic $\sigma$ ($p=+1$, 121 pts)', fontsize=11, fontweight='bold')
+    ax2.set_title(r'(b) Elastic vs. Inelastic $\sigma$ ($p=+1$, ' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax2.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax2.set_ylabel(r'$\sigma$ (Å$^2$)', fontsize=10)
     ax2.legend(fontsize=7, ncol=2)
@@ -323,7 +324,7 @@ def plot_all_results(all_results):
             ax3.plot(Ecs, p_reacts, parity_styles[p], color=J_colors[J],
                      lw=1.8, marker='s', markersize=2.5,
                      label=rf'$J={J}, p={p:+d}$')
-    ax3.set_title(r'(c) Reaction Probability $P_{\mathrm{react}}(J, E_c)$ (121 pts)', fontsize=11, fontweight='bold')
+    ax3.set_title(r'(c) Reaction Probability $P_{\mathrm{react}}(J, E_c)$ (' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax3.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax3.set_ylabel(r'$P_{\mathrm{react}}$', fontsize=10)
     ax3.legend(fontsize=7)
@@ -343,7 +344,7 @@ def plot_all_results(all_results):
             ax4.semilogy(Ecs, errs, parity_styles[p], color=J_colors[J],
                          lw=1.6, marker='^', markersize=2.5,
                          label=rf'$J={J}, p={p:+d}$')
-    ax4.set_title(r'(d) S-Matrix Unitarity Error $|\sum |S|^2 - 1|$ (121 pts)', fontsize=11, fontweight='bold')
+    ax4.set_title(r'(d) S-Matrix Unitarity Error $|\sum |S|^2 - 1|$ (' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax4.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax4.set_ylabel(r'Unitarity deviation', fontsize=10)
     ax4.legend(fontsize=7)
@@ -362,7 +363,7 @@ def plot_all_results(all_results):
             ax5.semilogy(Ecs, errs, parity_styles[p], color=J_colors[J],
                          lw=1.6, marker='d', markersize=2.5,
                          label=rf'$J={J}, p={p:+d}$')
-    ax5.set_title(r'(e) BF $\leftrightarrow$ SF Relative $L^2$ Error (121 pts)', fontsize=11, fontweight='bold')
+    ax5.set_title(r'(e) BF $\leftrightarrow$ SF Relative $L^2$ Error (' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax5.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax5.set_ylabel(r'$\|\chi_{\mathrm{BF}}U - \chi_{\mathrm{SF}}\| / \|\chi_{\mathrm{SF}}\|$', fontsize=10)
     ax5.legend(fontsize=7)
@@ -393,7 +394,7 @@ def plot_all_results(all_results):
             lbl = rf'$({j_val}, {l_val})$'
             ax6.plot(Ecs, probs, '-o', markersize=2.5, lw=1.6,
                      color=colors[ch_idx % len(colors)], label=lbl)
-    ax6.set_title(r'(f) Channel Probabilities $|S_{(j,l)}|^2 \frac{K_j}{K_0}$ ($J=1, p=-1$, 121 pts)', fontsize=11, fontweight='bold')
+    ax6.set_title(r'(f) Channel Probabilities $|S_{(j,l)}|^2 \frac{K_j}{K_0}$ ($J=1, p=-1$, ' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax6.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax6.set_ylabel(r'Scattering Probability', fontsize=10)
     ax6.legend(fontsize=7, ncol=2)
@@ -416,7 +417,7 @@ def plot_all_results(all_results):
             ax7.plot(Ecs, np.unwrap(phases), parity_styles[p], color=J_colors[J],
                      lw=1.8, marker='o', markersize=2.5,
                      label=rf'$J={J}, p={p:+d}$')
-    ax7.set_title(r'(g) Unwrapped Elastic Phase Shift $\delta_J(E_c)$ (121 pts)', fontsize=11, fontweight='bold')
+    ax7.set_title(r'(g) Unwrapped Elastic Phase Shift $\delta_J(E_c)$ (' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax7.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax7.set_ylabel(r'$\delta_J$ (rad)', fontsize=10)
     ax7.legend(fontsize=7)
@@ -455,7 +456,7 @@ def plot_all_results(all_results):
     ax9.plot(E_unique, sig_sum_tot, 'k-o', markersize=2.5, lw=2.0, label=r'Total $\sum_{J,p} \sigma_J(E_c)$')
     ax9.plot(E_unique, sig_sum_pos, 'b--', lw=1.6, label=r'Even Parity ($p=+1$)')
     ax9.plot(E_unique, sig_sum_neg, 'r:', lw=1.6, label=r'Odd Parity ($p=-1$)')
-    ax9.set_title(r'(i) Partial-Wave Summed Cross-Section (121 pts)', fontsize=11, fontweight='bold')
+    ax9.set_title(r'(i) Partial-Wave Summed Cross-Section (' + str(n_pts) + r' pts)', fontsize=11, fontweight='bold')
     ax9.set_xlabel(r'$E_c$ (cm$^{-1}$)', fontsize=10)
     ax9.set_ylabel(r'$\sum_J \sigma_J$ (Å$^2$)', fontsize=10)
     ax9.legend(fontsize=8)

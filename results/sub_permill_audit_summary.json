@@ -1,22 +1,17 @@
 {
+  "scope": "2 small-scope checks (not repository-wide)",
   "all_passed": true,
-  "elapsed_sec": 0.03670001029968262,
+  "elapsed_sec": 0.04215526580810547,
   "results": [
     {
-      "system": "1D Morse Bound Spectrum",
-      "type": "EXACT_ANALYTIC",
-      "max_rel_error": 0.00047420394436886205,
+      "system": "1D Morse Bound Spectrum (FD vs analytic)",
+      "type": "INDEPENDENT_ANALYTIC",
+      "max_rel_error": 0.00047420394436816583,
       "status": "PASS"
     },
     {
-      "system": "J>0 Angular Coupling Bessel Spectrum",
-      "type": "EXACT_ANALYTIC",
-      "max_rel_error": 2.220446049250313e-16,
-      "status": "PASS"
-    },
-    {
-      "system": "High-Dim Molecular Vibrational ZPE Limit",
-      "type": "EXACT_ANALYTIC",
+      "system": "Harmonic-limit ZPE of CI matrices (consistency)",
+      "type": "CONSISTENCY",
       "max_rel_error": 0.0,
       "status": "PASS"
     }

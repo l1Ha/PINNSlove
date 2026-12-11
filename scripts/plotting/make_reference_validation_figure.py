@@ -129,8 +129,9 @@ def main(argv=None):
     for i, e in enumerate(err):
         ax.annotate(f'{e:+.2f}', (i, e), ha='center',
                     va='bottom' if e >= 0 else 'top', fontsize=9)
-    ax.text(0.02, 0.95, 'ZPE = 2178.9 cm$^{-1}$\n(lit. 2179.2)', transform=ax.transAxes,
-            va='top', fontsize=9)
+    ax.text(0.02, 0.95,
+            f'ZPE = {ref["zpe"]:.1f} cm$^{{-1}}$\n(lit. {LIT["zpe"]})',
+            transform=ax.transAxes, va='top', fontsize=9)
 
     # panel B: |S00| across configurations
     ax = axes[1]

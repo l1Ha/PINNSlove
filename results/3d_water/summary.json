@@ -1,21 +1,51 @@
 {
   "system": "H2O 3D (Jacobi r, R, gamma), J = 0, reduced chi = r R psi",
+  "config": {
+    "n_states": 2,
+    "n_quad": [
+      32,
+      32,
+      20
+    ],
+    "quick": false,
+    "dvr_grid": "90 x 100 x 44"
+  },
   "method": "variational PINN, mini-batch Adam + chunked LBFGS",
   "reference": "FD x FD x Legendre-DVR (90 x 100 x 44)",
-  "n_states": 1,
-  "wall_time_s": 10.52777361869812,
-  "max_abs_err_cm1": 775.4175174436969,
+  "n_states": 2,
+  "wall_time_s": 132.61285543441772,
+  "error_definition": "err = variational Rayleigh quotient E - E_DVR; err_fine1/2 are the two fine-grid PDE evaluations",
+  "max_abs_err_cm1": 13938.573591118802,
+  "max_abs_err_fine1_cm1": 11164.699264492156,
+  "max_fine_grid_disagreement_cm1": 1303.985451214132,
   "rows": [
     {
       "n": 0,
-      "pinn": -75775.28047944448,
-      "E_pde_finegrid": -75775.27087871812,
-      "E_pde_finegrid2": -75664.39707862797,
-      "fine_grid_agreement": 110.87380009015033,
-      "E_sob_finegrid": -75915.90900210121,
-      "ritz": -77145.63320239825,
-      "dvr": -76550.68839616182,
-      "err": 775.4175174436969
+      "pinn": -76331.30901141357,
+      "E_pde_finegrid": -76154.05320067646,
+      "E_pde_finegrid2": -76189.2390310531,
+      "fine_grid_agreement": 35.18583037664939,
+      "E_sob_finegrid": -76408.1850050323,
+      "ritz": -77068.66749789503,
+      "dvr": -76549.82296351487,
+      "err_var": 218.5139521013043,
+      "err_fine1": 395.7697628384194,
+      "err_fine2": 360.58393246177,
+      "err": 218.5139521013043
+    },
+    {
+      "n": 1,
+      "pinn": -61015.08679395398,
+      "E_pde_finegrid": -63788.96112058063,
+      "E_pde_finegrid2": -65092.94657179476,
+      "fine_grid_agreement": 1303.985451214132,
+      "E_sob_finegrid": -64082.32151993935,
+      "ritz": -76235.09100496458,
+      "dvr": -74953.66038507278,
+      "err_var": 13938.573591118802,
+      "err_fine1": 11164.699264492156,
+      "err_fine2": 9860.713813278024,
+      "err": 13938.573591118802
     }
   ]
 }

@@ -23,8 +23,10 @@
 | 文件 | 内容 | 生成脚本 |
 |---|---|---|
 | `highest_dim_frontier_summary.json` | 9D 甲烷 / 12D 乙烯谱 + 6D H₂+H₂ 反应散射 120 点逐点误差 | `scripts/pinn/run_high_dim_all.py` |
-| `3d_water/summary.json` | 3D 水变分 PINN vs DVR（含 n=1 失败的诚实记录） | `scripts/pinn/run_3d_water.py` |
-| `full_regression_report.json` | 8 级回归套件报告 | `scripts/validation/run_full_regression.py` |
+| `2d_water/summary.json` | 2D 水变分 PINN vs DVR（`err_var` 为主误差；`err_fine1/2` 与 `fine_grid_agreement` 为评估诊断；配置记录在 `config`） | `scripts/pinn/run_2d_water.py --n-states 4` |
+| `3d_water/summary.json` | 3D 水变分 PINN vs DVR（同上；n=1 失败的诚实记录） | `scripts/pinn/run_3d_water.py --n-states 2` |
+| `sub_permill_audit_summary.json` | 两项小范围检查（1D Morse FD-vs-解析、谐振极限 ZPE 一致性）；**不是**全仓库审计 | `scripts/validation/audit_sub_permill_all.py` |
+| `full_regression_report.json` | 9 级回归套件报告（Level 2/3 的指标是同一 BVP 的离散一致性，不是对物理参考的精度） | `scripts/validation/run_full_regression.py` |
 | `scatter2d_summary.json` / `_scatter2d_*.npz` | 历史无 CAP 对比（已被 CAP 基准取代，仅存档） | `scripts/pinn/run_scatter_2d.py`（兼容转发） |
 
 ## 1D

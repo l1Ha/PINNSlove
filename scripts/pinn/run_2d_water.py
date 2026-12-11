@@ -59,11 +59,20 @@ for n in range(N_STATES):
     ev = pinn.evaluate_energies(n_quad, state=n)
     ev2 = pinn.evaluate_energies((80, 60) if args.quick else (128, 96), state=n)
     agree = abs(ev['E_pde'] - ev2['E_pde'])
-    err = ev['E_pde'] - vals_ref[n]
+    # PRIMARY error: the variational Rayleigh quotient of the trained state
+    # (E).  The two fine-grid PDE evaluations are diagnostics of state
+    # quality; they must NOT be used to pick a more favourable error (their
+    # mutual disagreement is reported, not hidden).
+    err_var = E - vals_ref[n]
+    err_f1 = ev['E_pde'] - vals_ref[n]
+    err_f2 = ev2['E_pde'] - vals_ref[n]
+    err = err_var
     rows.append(dict(n=n, pinn=E, E_pde_finegrid=ev['E_pde'],
                      E_pde_finegrid2=ev2['E_pde'], fine_grid_agreement=float(agree),
                      E_sob_finegrid=ev['E_sob'], ritz=ritz,
-                     dvr=float(vals_ref[n]), err=float(err)))
+                     dvr=float(vals_ref[n]),
+                     err_var=float(err_var), err_fine1=float(err_f1),
+                     err_fine2=float(err_f2), err=float(err)))
     print(f'state {n}: PINN(pool) {E:.2f}  PINN(fine, PDE) {ev["E_pde"]:.2f}  '
           f'Ritz {ritz:.2f}  DVR {vals_ref[n]:.2f}  err {err:+.2f} cm-1',
           flush=True)
@@ -96,10 +105,16 @@ np.savez(OUT / 'wavefunctions.npz', R=R_plot, gamma=gam_plot,
 
 summary = dict(
     system='H2O 2D frozen-bond model (r = re), Jacobi (R, gamma)',
+    config=dict(n_states=N_STATES, n_quad=n_quad, quick=bool(args.quick),
+                dvr_grid='500 x 80' if not args.quick else '350 x 60'),
     method='variational PINN (variance loss + trainable Gaussian envelope)',
     reference='FD x Legendre-DVR (500 x 80)',
     n_states=N_STATES, wall_time_s=wall,
+    error_definition=('err = variational Rayleigh quotient E - E_DVR; '
+                      'err_fine1/2 are the two fine-grid PDE evaluations'),
     max_abs_err_cm1=max(abs(r['err']) for r in rows),
+    max_abs_err_fine1_cm1=max(abs(r['err_fine1']) for r in rows),
+    max_fine_grid_disagreement_cm1=max(abs(r['fine_grid_agreement']) for r in rows),
     max_state_overlap=max(ovs),
     rows=rows)
 with open(OUT / 'summary.json', 'w') as f:

@@ -816,8 +816,9 @@ S 矩阵参考完备后，波函数级（内部波）参考的三次尝试与精
 **通道截断**（n_quad=192, n_sub=8, R_lo=0.3）：本模型的 Legendre 展开在
 中间截断处**停滞**（dP 达 0.5：16→24 档 0.19–0.54、24→32 档 0.15–0.30、32→40 档 0.01–0.04），
 n_ch ≥ 48 才落定（dP ≤ 5×10⁻⁵）。
-原因是冻结 r_e 的水分子 PES 在短 R 处各向异性极强（H 逼近 O 时势垒升至
-~10⁴ cm⁻¹），Legendre 系数衰减缓慢。n_ch 阶梯在 E_c=200 的实测：
+原因是冻结 r_e 的水分子 PES 在短 R 处各向异性极强：R≈0.6 处角向势
+跨度 −2.2×10⁴ … +3.7×10⁴ cm⁻¹，R=0.3 处达 2.8×10⁵ … 6.0×10⁵ cm⁻¹（实算），
+Legendre 系数衰减缓慢。n_ch 阶梯在 E_c=200 的实测：
 
 | n_ch | P₀₀ | P₀₁ | P₀₂ | dP（vs 上一档） |
 |---|---|---|---|---|
@@ -972,12 +973,13 @@ j=3 于 232.56、j=4 于 387.60 cm⁻¹。
    4.06/11.0 等）测的是与盒式驻波解的偏离**——其参考本身非物理（§15.1），
    且 §15 的 S 矩阵参考同样作废（§15.0）。这些数字只能作为方法间的
    内部相对排序，不构成精度声明。
-2. **PINN 侧还有独立的角向表征问题**：载波/diabatic 表征只取 8–10 个
-   绝热/通道函数（`n_channels=8–10`），远低于本模型所需的 n_ch=48–64（§16.2
-   的停滞现象）；网格型 DVR/强形式 PINN 用 50–60 个角向节点（n_gamma），
-   谱内容接近 64 通道但同样需要收敛验证。即使参考正确，8–16 通道的
-   载波/ELM 解本身不是物理态；"PINN 达到参考精度"的主张必须在收敛的
-   角向表征下重新做。
+2. **PINN 侧还有独立的角向表征问题**：参考解本身需要 n_ch=48–64 的
+   Legendre 通道（§16.2 的停滞现象）。载波/diabatic 表征只取 8–10 个
+   绝热/通道函数（`n_channels=8–10`），网格型 DVR/强形式 PINN 用 50–60 个
+   角向节点（n_gamma）——这些表征是否达到同等角向分辨**尚未实测**
+   （它们的通道函数不是 Legendre 通道，不能直接套用 §16.2 的结论）。
+   在任何"PINN 达到参考精度"的主张之前，必须先用独立手段验证该表征的
+   角向收敛，并在相同物理条件下比较。
 3. **唯一可用的波函数级参考**：`results/_wave_reconstruction.npz`
    （n_ch=64，E_c=200，R_lo=0.3，R_hi=12，单位入射幅度；含开/闭通道）。
    正确比较方式：在相同通道基与截断下，对开通道路径向波 u_j(R)（入射幅度
@@ -985,3 +987,31 @@ j=3 于 232.56、j=4 于 387.60 cm⁻¹。
    闭通道在 R_hi 被抑制到 ~10⁻⁶，比较应限制在 R ≲ 8 或按通道量级归一。
 4. 边界条件的实现也必须与参考一致：出射条件在近阈通道需要
    Riccati-Bessel（离心精确），平波 Robin 会带来 0.34 的盒依赖（§16.3）。
+
+### 16.7 造假风险审计与修复（2026-12-11，应"找出造假的地方"要求）
+
+对全仓库做了一次系统性审计（硬编码结论、伪审计、图表伪造、有利数选择、
+静默吞错、坐标裁剪、无源数字）。发现并已修复：
+
+| # | 位置 | 问题 | 修复 |
+|---|---|---|---|
+| 1 | `scripts/validation/audit_sub_permill_all.py` | 自称 "ALL physical modules / ENTIRE REPOSITORY / Guarantees 100%"；其中 "J>0 Bessel" 项只验证 scipy 球 Bessel 的 |S|=1，**从未调用仓库代码**；1D 散射函数是死代码 | 重写为 2 项小范围检查（1D Morse FD-vs-解析、谐振极限 ZPE 一致性），删除伪检查与死代码，撤回全部越权声明；报告 JSON 已重生成 |
+| 2 | `scripts/plotting/plot_3d_energy_scan.py` | **panel (c) 用手造曲线 `sin(k(R-0.8))·exp(-…)` 冒充"真实 3D 散射波函数"**（AIPro 明令禁止的"正弦+包络伪造求解器曲线"）；**panel (d) "flux defect" 由定义 `P=1-|S00|²` 恒等于零**（伪造的诊断量）；panel (d) 标题硬编码 "Mean 0.187%, Max 0.491%"；panel (a) `set_ylim(1e-11,0.05)` 裁剪；`1-|S00|²` 被误标为 "Exact P_react"；Eckart 参数硬编码 | 删除手造波函数面板（改为计算 |S00(Ec)|）；删除恒零 flux 线；Mean/Max 改为由数据计算；取消 ylim；标签改为"non-elastic loss"；Eckart 的 V‡/ω 由 PES 曲率计算（无拟合参数） |
+| 3 | `article/fig/fig_3d_energy_scan.png`（已提交） | 上述伪造图的 PNG；其数据源 `results/scatter_3d_bkmp2_summary.json` 本就不在仓库（不可复算） | **删除**；修正后的脚本在数据存在时可重新生成 |
+| 4 | `scripts/pinn/run_2d_water.py` / `run_3d_water.py` | 误差定义为**单侧细网格评估** `E_pde - E_DVR`，而 variational 能级 `E` 与第二个评估被忽略；README 的 +5.24/−194.5/−41.8/−4.5（2D）与 +395.8/+11165（3D）正是单侧有利数 | 主误差改为变分 Rayleigh 能级；两个细网格评估与它们的分歧全部存档；README 改写为 +3.85/+3.27/+76.7/+19877（2D，当前代码）与 +218.5（3D 基态）、+13939（n=1），并注明旧数不可复现 |
+| 5 | `results/3d_water/energies.csv`（旧） | 表头 8 列、每行只有 5 个值（列错位，不可用） | 写入全部 8 列 |
+| 6 | `scripts/conventional/run_3d_dense_121pts.py` | 打印中硬编码 "(< 1% guaranteed)"；`P_reaction_inelastic = max(1-|S00|²,0)` 把总损失误标为反应概率 | 改为计算 flag 与点数；存原始未截断 loss |
+| 7 | `scripts/conventional/run_j_scatter_bkmp2.py` + `j_scatter_comprehensive.py` | worker 静默吞掉全部异常（失败点被丢弃）；面板标题硬编码 "(121 pts)" | 打印失败并计数；标题改用实际点数 |
+| 8 | `scripts/plotting/make_reference_validation_figure.py` | 图内文本 "ZPE = 2178.9" 硬编码 | 改为由数据格式化 |
+| 9 | `scripts/validation/run_full_regression.py` | Level 2/3 标签 "Scattering (<1‰)" 实为**同一 BVP 的离散一致性**，易被读成物理精度 | 改名 "Channel Projection Consistency / Constrained-Unconstrained Consistency" |
+| 10 | `scripts/conventional/test_j_frames.py` | 数值阈值检查后打印 "Exact mathematical equivalence … proven!" | 改为 "verified numerically to the 1e-12 threshold (not a proof)" |
+
+**无来源数字**：README 旧版 3D 水 "+11165 cm⁻¹（14.9%）" 与 "+395.8" 未对应任何
+已提交数据文件（旧 `summary.json` 只有 n=0 一行）；已按 §16.7-#4 用当前重跑
+（`--n-states 2`）的可复算数值替换。**历史作废**：§15 的 S 矩阵数值与
+"量子反射"结论（扇区映射缺陷）已在 §15.0 撤回。
+
+**审计之后仍存在的已知边界**（不隐瞒）：水分子 PINN 训练非逐位确定
+（两次运行能级可差数百 cm⁻¹，README 已注明）；`E_ritz` 字段可能低于 DVR 参考
+（非严格 Rayleigh 商，不作误差使用）；`run_3d_energy_scan` 的相关系数图因
+数据 JSON 缺失暂不可再生；`audit_sub_permill_all` 仅两项检查，不代表全仓库。

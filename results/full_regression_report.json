@@ -1,11 +1,11 @@
 {
-  "total_time_seconds": 16.45116424560547,
+  "total_time_seconds": 21.352940797805786,
   "all_passed": true,
   "tests": [
     {
       "name": "Level 1: 1D Morse Ground State via Authentic Variational PINN",
       "status": "PASS",
-      "metric": "E_PINN = -35879.10 cm^-1, Rel Err = 0.6826%"
+      "metric": "E_PINN = -35891.79 cm^-1, Rel Err = 0.6475%"
     },
     {
       "name": "Level 1b: 1D Morse Scattering (Carrier + Cross-Validated Neural Correction)",
@@ -13,19 +13,24 @@
       "metric": "L2 = 0.950%, |R| = 1.000000, phase err = 0.0107 rad, neural correction rejected by cross-validation (honest fallback)"
     },
     {
-      "name": "Level 2: 2D Water & 2D BKMP2 Scattering (< 1\u2030)",
+      "name": "Level 1c: Johnson Sector Propagator (Exact Constant-W Map)",
       "status": "PASS",
-      "metric": "Rel L2 = 0.0117%"
+      "metric": "block err = 1.11e-18, state err = 0.00e+00"
     },
     {
-      "name": "Level 3: 3D Full-Dimensional BKMP2 Scattering (< 1\u2030)",
+      "name": "Level 2: 2D Channel Projection Consistency (same BVP, < 1\u2030)",
       "status": "PASS",
-      "metric": "Rel L2 = 0.0530%"
+      "metric": "Consistency L2 = 0.0117%"
+    },
+    {
+      "name": "Level 3: 3D Constrained/Unconstrained Solver Consistency (< 1\u2030)",
+      "status": "PASS",
+      "metric": "Consistency L2 = 0.0530%"
     },
     {
       "name": "Level 4: J > 0 Authentic BKMP2 Coupled Channels",
       "status": "PASS",
-      "metric": "BF/SF diff = 1.02e-12, Unitarity = 1.55e-05"
+      "metric": "BF/SF diff = 1.00e-12, Unitarity = 1.55e-05"
     },
     {
       "name": "Level 5: 4D Formaldehyde & 6D Tetratomic Vibrations",

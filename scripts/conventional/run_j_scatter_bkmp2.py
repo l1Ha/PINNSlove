@@ -217,7 +217,9 @@ def _bkmp2_worker(item):
             J=J, parity=p, Ec=Ec, nR=nR, j_max=j_max, j_step=2,
             R_min=R_min, R_max=R_max
         )
-    except Exception:
+    except Exception as exc:  # noqa: BLE001 - report, never swallow
+        print(f"FAILED J={J} p={p:+d} Ec={Ec}: "
+              f"{type(exc).__name__}: {exc}", flush=True)
         return (J, p, Ec), None
 
 
@@ -292,7 +294,10 @@ def main(argv=None):
             records_json.append(rec)
 
     total_time = time.time() - t_start
-    print(f"\nAll {len(records_json)} scattering calculations completed in {total_time:.1f} s.")
+    n_failed = len(tasks) - len(records_json)
+    print(f"\n{len(records_json)}/{len(tasks)} scattering calculations completed "
+          f"in {total_time:.1f} s" +
+          (f" ({n_failed} FAILED and reported above)" if n_failed else ""))
 
     ics_results, dcs_results = compute_cross_sections(all_results, energies, js)
 

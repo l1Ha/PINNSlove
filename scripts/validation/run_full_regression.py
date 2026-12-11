@@ -171,8 +171,13 @@ def test_level_2():
 
     R, gamma, chi_ref, chi_cc, K0 = solve_h2_scattering(Ec=400.0, nR=200, nG=30)
     err = float(np.linalg.norm(chi_cc - chi_ref) / np.linalg.norm(chi_ref))
-    assert err < 0.001, f"Level 2: 2D BKMP2 error {err*100:.4f}% >= 0.1% (1‰)"
-    return {'name': 'Level 2: 2D Water & 2D BKMP2 Scattering (< 1‰)', 'status': 'PASS', 'metric': f'Rel L2 = {err*100:.4f}%'}
+    # This compares the Legendre-CC channel projection against the DVR grid
+    # solution of the SAME boundary-value problem: it is a discretisation
+    # consistency check, NOT an accuracy statement against a physical reference.
+    assert err < 0.001, f"Level 2: 2D BKMP2 projection consistency {err*100:.4f}% >= 0.1% (1‰)"
+    return {'name': 'Level 2: 2D Channel Projection Consistency (same BVP, < 1‰)',
+            'status': 'PASS',
+            'metric': f'Consistency L2 = {err*100:.4f}%'}
 
 
 def test_level_3():
@@ -182,8 +187,13 @@ def test_level_3():
     r, R, gamma, chi_ref, chi_pred, K0, l2_err, el = solve_3d_scattering(
         Ec=400.0, nr=28, nR=60, nG=12
     )
-    assert l2_err < 0.001, f"Level 3: 3D BKMP2 error {l2_err*100:.4f}% >= 0.1% (1‰)"
-    return {'name': 'Level 3: 3D Full-Dimensional BKMP2 Scattering (< 1‰)', 'status': 'PASS', 'metric': f'Rel L2 = {l2_err*100:.4f}%'}
+    # The reference here is the same solver's unconstrained solve (a
+    # numerical cross-check of the constrained reduction), not a physical
+    # benchmark; the label says so explicitly.
+    assert l2_err < 0.001, f"Level 3: 3D constrained-vs-unconstrained consistency {l2_err*100:.4f}% >= 0.1% (1‰)"
+    return {'name': 'Level 3: 3D Constrained/Unconstrained Solver Consistency (< 1‰)',
+            'status': 'PASS',
+            'metric': f'Consistency L2 = {l2_err*100:.4f}%'}
 
 
 def test_level_4():
